@@ -1,0 +1,844 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeMapper">
+  <!-- 历史查询只取轻量摘要，避免逐条消息恢复完整 Run 图。入口类型来自冻结版本。 -->
+  <select id="chatRuns" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ChatRunRow">
+    SELECT r.id,r.session_id AS "sessionId",r.entry_resource_id AS "resourceId",v.resource_type AS "resourceType",
+      r.execution_mode AS "executionMode",r.run_status AS status,r.input_text AS input,r.result_data AS "resultData",r.error_code AS "errorCode",
+      r.accepted_at AS "acceptedAt",r.started_at AS "startedAt",r.finished_at AS "finishedAt",
+      r.last_sequence AS "lastSequence"
+      FROM newplatform.runtime_run r LEFT JOIN newplatform.runtime_run_resource rr ON rr.run_id=r.id AND
+      rr.is_entry=TRUE AND rr.status_cd='VALID'
+      LEFT JOIN newplatform.asset_revision v ON v.id=rr.revision_id
+    WHERE r.owner_principal_id=#{owner} AND r.session_id=#{session} AND r.status_cd='VALID'
+    ORDER BY r.accepted_at,r.id
+  </select>
+  <select id="chatAttachments" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ChatAttachmentRow">
+    SELECT a.run_id AS "runId",f.id,f.owner_principal_id AS owner,f.name,f.mime_type AS "mimeType",f.size_bytes AS size
+      FROM newplatform.runtime_run r JOIN newplatform.runtime_run_attachment a ON a.run_id=r.id AND a.status_cd='VALID'
+      JOIN newplatform.file_object f ON f.id=a.file_id AND f.status_cd='VALID'
+    WHERE r.owner_principal_id=#{owner} AND r.session_id=#{session} AND r.status_cd='VALID'
+    ORDER BY r.accepted_at,r.id,a.ordinal,a.file_id
+  </select>
+    <select id="chatFileEvents" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$EventRow">
+        SELECT e.run_id AS "runId",e.sequence,e.event_type AS "eventType",e.event_data AS "eventData"
+      FROM newplatform.runtime_event e JOIN newplatform.runtime_run r ON r.id=e.run_id AND r.status_cd='VALID'
+    WHERE r.owner_principal_id=#{owner} AND r.session_id=#{session} AND e.owner_principal_id=#{owner}
+        AND e.session_id=#{session} AND e.status_cd='VALID'
+        AND (e.event_type='artifact.ready' OR (r.execution_mode='LEGACY_IMPORT' AND
+        e.event_type='legacy.file.references'))
+    ORDER BY e.run_id,e.sequence,e.id
+  </select>
+  <select id="chatDeltas" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$EventRow">
+    SELECT e.id,e.run_id AS "runId",e.sequence,e.event_data AS "eventData"
+      FROM newplatform.runtime_event e JOIN newplatform.runtime_run r ON r.id=e.run_id AND r.status_cd='VALID'
+    WHERE r.owner_principal_id=#{owner} AND r.session_id=#{session} AND e.owner_principal_id=#{owner}
+      AND e.session_id=#{session} AND e.status_cd='VALID' AND e.event_type='message.delta'
+    <choose><when test="runs != null and !runs.isEmpty()">AND e.run_id IN <foreach collection="runs" item="run" open="(" separator="," close=")">#{run}</foreach></when><otherwise>AND 1=0</otherwise></choose>
+    ORDER BY e.run_id,e.sequence
+  </select>
+  <sql id="SessionColumns">id AS "id",owner_principal_id AS "ownerPrincipalId",entry_resource_id AS "entryResourceId",title AS "title",pinned AS "pinned",opened_at AS "openedAt",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findSession" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$SessionRow">
+        SELECT
+        <include refid="SessionColumns"/>
+        FROM newplatform.chat_session WHERE id=#{id}
+    </select>
+    <select id="listSessions" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$SessionRow">
+        SELECT
+        <include refid="SessionColumns"/>
+        FROM newplatform.chat_session WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertSession">INSERT INTO
+        newplatform.chat_session(id,owner_principal_id,entry_resource_id,title,pinned,opened_at,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.ownerPrincipalId},#{row.entryResourceId},#{row.title},#{row.pinned},#{row.openedAt},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateSession">UPDATE newplatform.chat_session SET
+        owner_principal_id=#{row.ownerPrincipalId},entry_resource_id=#{row.entryResourceId},title=#{row.title},pinned=#{row.pinned},opened_at=#{row.openedAt},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteSession">UPDATE newplatform.chat_session SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="RunColumns">id AS "id",session_id AS "sessionId",owner_principal_id AS "ownerPrincipalId",entry_resource_id AS "entryResourceId",api_key_id AS "apiKeyId",request_id AS "requestId",client_request_id AS "clientRequestId",execution_mode AS "executionMode",run_status AS "runStatus",last_sequence AS "lastSequence",cancel_requested AS "cancelRequested",input_text AS "inputText",result_data AS "resultData",accepted_at AS "acceptedAt",started_at AS "startedAt",finished_at AS "finishedAt",error_code AS "errorCode",business_updated_at AS "businessUpdatedAt",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findRun" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE id=#{id}
+    </select>
+    <select id="listRuns" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertRun">INSERT INTO
+        newplatform.runtime_run(id,session_id,owner_principal_id,entry_resource_id,api_key_id,request_id,client_request_id,execution_mode,run_status,last_sequence,cancel_requested,input_text,result_data,accepted_at,started_at,finished_at,error_code,business_updated_at,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.sessionId},#{row.ownerPrincipalId},#{row.entryResourceId},#{row.apiKeyId},#{row.requestId},#{row.clientRequestId},#{row.executionMode},#{row.runStatus},#{row.lastSequence},#{row.cancelRequested},#{row.inputText},#{row.resultData},#{row.acceptedAt},#{row.startedAt},#{row.finishedAt},#{row.errorCode},#{row.businessUpdatedAt},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateRun">UPDATE newplatform.runtime_run SET
+        session_id=#{row.sessionId},owner_principal_id=#{row.ownerPrincipalId},entry_resource_id=#{row.entryResourceId},api_key_id=#{row.apiKeyId},request_id=#{row.requestId},client_request_id=#{row.clientRequestId},execution_mode=#{row.executionMode},run_status=#{row.runStatus},last_sequence=#{row.lastSequence},cancel_requested=#{row.cancelRequested},input_text=#{row.inputText},result_data=#{row.resultData},accepted_at=#{row.acceptedAt},started_at=#{row.startedAt},finished_at=#{row.finishedAt},error_code=#{row.errorCode},business_updated_at=#{row.businessUpdatedAt},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteRun">UPDATE newplatform.runtime_run SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="MessageColumns">id AS "id",owner_principal_id AS "ownerPrincipalId",session_id AS "sessionId",run_id AS "runId",role AS "role",content AS "content",sent_at AS "sentAt",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findMessage" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$MessageRow">
+        SELECT
+        <include refid="MessageColumns"/>
+        FROM newplatform.chat_message WHERE id=#{id}
+    </select>
+    <select id="listMessages" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$MessageRow">
+        SELECT
+        <include refid="MessageColumns"/>
+        FROM newplatform.chat_message WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertMessage">INSERT INTO
+        newplatform.chat_message(id,owner_principal_id,session_id,run_id,role,content,sent_at,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.ownerPrincipalId},#{row.sessionId},#{row.runId},#{row.role},#{row.content},#{row.sentAt},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateMessage">UPDATE newplatform.chat_message SET
+        owner_principal_id=#{row.ownerPrincipalId},session_id=#{row.sessionId},run_id=#{row.runId},role=#{row.role},content=#{row.content},sent_at=#{row.sentAt},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteMessage">UPDATE newplatform.chat_message SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="EventColumns">id AS "id",owner_principal_id AS "ownerPrincipalId",run_id AS "runId",session_id AS "sessionId",sequence AS "sequence",event_type AS "eventType",node_id AS "nodeId",resource_id AS "resourceId",occurred_at AS "occurredAt",event_data AS "eventData",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findEvent" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$EventRow">SELECT
+        <include refid="EventColumns"/>
+        FROM newplatform.runtime_event WHERE id=#{id}
+    </select>
+    <select id="listEvents" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$EventRow">SELECT
+        <include refid="EventColumns"/>
+        FROM newplatform.runtime_event WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertEvent">INSERT INTO
+        newplatform.runtime_event(id,owner_principal_id,run_id,session_id,sequence,event_type,node_id,resource_id,occurred_at,event_data,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.ownerPrincipalId},#{row.runId},#{row.sessionId},#{row.sequence},#{row.eventType},#{row.nodeId},#{row.resourceId},#{row.occurredAt},#{row.eventData},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateEvent">UPDATE newplatform.runtime_event SET
+        owner_principal_id=#{row.ownerPrincipalId},run_id=#{row.runId},session_id=#{row.sessionId},sequence=#{row.sequence},event_type=#{row.eventType},node_id=#{row.nodeId},resource_id=#{row.resourceId},occurred_at=#{row.occurredAt},event_data=#{row.eventData},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteEvent">UPDATE newplatform.runtime_event SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="InteractionColumns">id AS "id",owner_principal_id AS "ownerPrincipalId",run_id AS "runId",node_id AS "nodeId",interaction_kind AS "interactionKind",creation_proposal_id AS "creationProposalId",creation_revision AS "creationRevision",interaction_status AS "interactionStatus",prompt_text AS "promptText",input_fields AS "inputFields",input_schema AS "inputSchema",form_schema AS "formSchema",result_schema AS "resultSchema",timeout_seconds AS "timeoutSeconds",expires_at AS "expiresAt",response_data AS "responseData",response_request_id AS "responseRequestId",responded_at AS "respondedAt",requested_at AS "requestedAt",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findInteraction"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$InteractionRow">SELECT
+        <include refid="InteractionColumns"/>
+        FROM newplatform.runtime_interaction WHERE id=#{id}
+    </select>
+    <select id="listInteractions"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$InteractionRow">SELECT
+        <include refid="InteractionColumns"/>
+        FROM newplatform.runtime_interaction WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertInteraction">INSERT INTO
+        newplatform.runtime_interaction(id,owner_principal_id,run_id,node_id,interaction_kind,creation_proposal_id,creation_revision,interaction_status,prompt_text,input_fields,input_schema,form_schema,result_schema,timeout_seconds,expires_at,response_data,response_request_id,responded_at,requested_at,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.ownerPrincipalId},#{row.runId},#{row.nodeId},#{row.interactionKind},#{row.creationProposalId},#{row.creationRevision},#{row.interactionStatus},#{row.promptText},#{row.inputFields},#{row.inputSchema},#{row.formSchema},#{row.resultSchema},#{row.timeoutSeconds},#{row.expiresAt},#{row.responseData},#{row.responseRequestId},#{row.respondedAt},#{row.requestedAt},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateInteraction">UPDATE newplatform.runtime_interaction SET
+        owner_principal_id=#{row.ownerPrincipalId},run_id=#{row.runId},node_id=#{row.nodeId},interaction_kind=#{row.interactionKind},creation_proposal_id=#{row.creationProposalId},creation_revision=#{row.creationRevision},interaction_status=#{row.interactionStatus},prompt_text=#{row.promptText},input_fields=#{row.inputFields},input_schema=#{row.inputSchema},form_schema=#{row.formSchema},result_schema=#{row.resultSchema},timeout_seconds=#{row.timeoutSeconds},expires_at=#{row.expiresAt},response_data=#{row.responseData},response_request_id=#{row.responseRequestId},responded_at=#{row.respondedAt},requested_at=#{row.requestedAt},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteInteraction">UPDATE newplatform.runtime_interaction SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="AgentStateColumns">id AS "id",principal_ref AS "principalRef",principal_ref_present AS "principalRefPresent",session_namespace AS "sessionNamespace",state_key AS "stateKey",state_version AS "stateVersion",serialization_version AS "serializationVersion",value_kind AS "valueKind",state_json AS "stateJson",native_deleted AS "nativeDeleted",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findAgentState"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$AgentStateRow">SELECT
+        <include refid="AgentStateColumns"/>
+        FROM newplatform.native_agent_state WHERE id=#{id}
+    </select>
+    <select id="listAgentStates"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$AgentStateRow">SELECT
+        <include refid="AgentStateColumns"/>
+        FROM newplatform.native_agent_state WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertAgentState">INSERT INTO
+        newplatform.native_agent_state(id,principal_ref,principal_ref_present,session_namespace,state_key,state_version,serialization_version,value_kind,state_json,native_deleted,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.principalRef},#{row.principalRefPresent},#{row.sessionNamespace},#{row.stateKey},#{row.stateVersion},#{row.serializationVersion},#{row.valueKind},#{row.stateJson},#{row.nativeDeleted},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateAgentState">UPDATE newplatform.native_agent_state SET
+        principal_ref=#{row.principalRef},principal_ref_present=#{row.principalRefPresent},session_namespace=#{row.sessionNamespace},state_key=#{row.stateKey},state_version=#{row.stateVersion},serialization_version=#{row.serializationVersion},value_kind=#{row.valueKind},state_json=#{row.stateJson},native_deleted=#{row.nativeDeleted},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteAgentState">UPDATE newplatform.native_agent_state SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="NativeFileColumns">id AS "id",namespace_json AS "namespaceJson",namespace_hash AS "namespaceHash",item_key AS "itemKey",store_version AS "storeVersion",serialization_version AS "serializationVersion",value_json AS "valueJson",native_deleted AS "nativeDeleted",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findNativeFile"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NativeFileRow">SELECT
+        <include refid="NativeFileColumns"/>
+        FROM newplatform.native_store_entry WHERE id=#{id}
+    </select>
+    <select id="listNativeFiles"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NativeFileRow">SELECT
+        <include refid="NativeFileColumns"/>
+        FROM newplatform.native_store_entry WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertNativeFile">INSERT INTO
+        newplatform.native_store_entry(id,namespace_json,namespace_hash,item_key,store_version,serialization_version,value_json,native_deleted,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.namespaceJson},#{row.namespaceHash},#{row.itemKey},#{row.storeVersion},#{row.serializationVersion},#{row.valueJson},#{row.nativeDeleted},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateNativeFile">UPDATE newplatform.native_store_entry SET
+        namespace_json=#{row.namespaceJson},namespace_hash=#{row.namespaceHash},item_key=#{row.itemKey},store_version=#{row.storeVersion},serialization_version=#{row.serializationVersion},value_json=#{row.valueJson},native_deleted=#{row.nativeDeleted},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteNativeFile">UPDATE newplatform.native_store_entry SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <sql id="ScheduleColumns">id AS "id",owner_principal_id AS "ownerPrincipalId",entry_resource_id AS
+        "entryResourceId",target_type AS "targetType",system_managed AS "systemManaged",name AS "name",trigger_kind AS
+        "triggerKind",at_time AS "atTime",at_input AS "atInput",interval_seconds AS "intervalSeconds",cron_expression AS
+        "cronExpression",time_zone AS "timeZone",parameters AS "parameters",misfire_policy AS
+        "misfirePolicy",overlap_policy AS "overlapPolicy",max_queued AS "maxQueued",enabled AS "enabled",next_at AS
+        "nextAt",last_scheduled_at AS "lastScheduledAt",published_version AS "publishedVersion",scheduled_created_at AS
+        "scheduledCreatedAt",business_updated_at AS "businessUpdatedAt",row_version AS "version",status_cd AS
+        "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"
+    </sql>
+    <select id="findSchedule" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleRow">
+        SELECT
+        <include refid="ScheduleColumns"/>
+        FROM newplatform.auto_schedule WHERE id=#{id}
+    </select>
+    <select id="listSchedules" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleRow">
+        SELECT
+        <include refid="ScheduleColumns"/>
+        FROM newplatform.auto_schedule WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertSchedule">INSERT INTO
+        newplatform.auto_schedule(id,owner_principal_id,entry_resource_id,target_type,system_managed,name,trigger_kind,at_time,at_input,interval_seconds,cron_expression,time_zone,parameters,misfire_policy,overlap_policy,max_queued,enabled,next_at,last_scheduled_at,published_version,scheduled_created_at,business_updated_at,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.ownerPrincipalId},#{row.entryResourceId},#{row.targetType},#{row.systemManaged},#{row.name},#{row.triggerKind},#{row.atTime},#{row.atInput},#{row.intervalSeconds},#{row.cronExpression},#{row.timeZone},#{row.parameters},#{row.misfirePolicy},#{row.overlapPolicy},#{row.maxQueued},#{row.enabled},#{row.nextAt},#{row.lastScheduledAt},#{row.publishedVersion},#{row.scheduledCreatedAt},#{row.businessUpdatedAt},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateSchedule">UPDATE newplatform.auto_schedule SET
+        owner_principal_id=#{row.ownerPrincipalId},entry_resource_id=#{row.entryResourceId},target_type=#{row.targetType},system_managed=#{row.systemManaged},name=#{row.name},trigger_kind=#{row.triggerKind},at_time=#{row.atTime},at_input=#{row.atInput},interval_seconds=#{row.intervalSeconds},cron_expression=#{row.cronExpression},time_zone=#{row.timeZone},parameters=#{row.parameters},misfire_policy=#{row.misfirePolicy},overlap_policy=#{row.overlapPolicy},max_queued=#{row.maxQueued},enabled=#{row.enabled},next_at=#{row.nextAt},last_scheduled_at=#{row.lastScheduledAt},published_version=#{row.publishedVersion},scheduled_created_at=#{row.scheduledCreatedAt},business_updated_at=#{row.businessUpdatedAt},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteSchedule">UPDATE newplatform.auto_schedule SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <sql id="ScheduleTriggerColumns">id AS "id",owner_principal_id AS "ownerPrincipalId",schedule_id AS
+        "scheduleId",entry_resource_id AS "entryResourceId",target_type AS "targetType",scheduled_at AS
+        "scheduledAt",manual AS "manual",trigger_status AS "triggerStatus",reason AS "reason",parameters AS
+        "parameters",run_id AS "runId",summary AS "summary",started_at AS "startedAt",finished_at AS
+        "finishedAt",triggered_created_at AS "triggeredCreatedAt",business_updated_at AS "businessUpdatedAt",row_version
+        AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"
+    </sql>
+    <select id="findScheduleTrigger"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleTriggerRow">SELECT
+        <include refid="ScheduleTriggerColumns"/>
+        FROM newplatform.auto_trigger WHERE id=#{id}
+    </select>
+    <select id="listScheduleTriggers"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleTriggerRow">SELECT
+        <include refid="ScheduleTriggerColumns"/>
+        FROM newplatform.auto_trigger WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertScheduleTrigger">INSERT INTO
+        newplatform.auto_trigger(id,owner_principal_id,schedule_id,entry_resource_id,target_type,scheduled_at,manual,trigger_status,reason,parameters,run_id,summary,started_at,finished_at,triggered_created_at,business_updated_at,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.ownerPrincipalId},#{row.scheduleId},#{row.entryResourceId},#{row.targetType},#{row.scheduledAt},#{row.manual},#{row.triggerStatus},#{row.reason},#{row.parameters},#{row.runId},#{row.summary},#{row.startedAt},#{row.finishedAt},#{row.triggeredCreatedAt},#{row.businessUpdatedAt},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateScheduleTrigger">UPDATE newplatform.auto_trigger SET
+        owner_principal_id=#{row.ownerPrincipalId},schedule_id=#{row.scheduleId},entry_resource_id=#{row.entryResourceId},target_type=#{row.targetType},scheduled_at=#{row.scheduledAt},manual=#{row.manual},trigger_status=#{row.triggerStatus},reason=#{row.reason},parameters=#{row.parameters},run_id=#{row.runId},summary=#{row.summary},started_at=#{row.startedAt},finished_at=#{row.finishedAt},triggered_created_at=#{row.triggeredCreatedAt},business_updated_at=#{row.businessUpdatedAt},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteScheduleTrigger">UPDATE newplatform.auto_trigger SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="NotificationColumns">id AS "id",recipient_principal_id AS "recipientPrincipalId",run_id AS "runId",execution_ref AS "executionRef",title AS "title",content AS "content",is_read AS "isRead",quota_id AS "quotaId",period_key AS "periodKey",notified_at AS "notifiedAt",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findNotification"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NotificationRow">SELECT
+        <include refid="NotificationColumns"/>
+        FROM newplatform.user_notification WHERE id=#{id}
+    </select>
+    <select id="listNotifications"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NotificationRow">SELECT
+        <include refid="NotificationColumns"/>
+        FROM newplatform.user_notification WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertNotification">INSERT INTO
+        newplatform.user_notification(id,recipient_principal_id,run_id,execution_ref,title,content,is_read,quota_id,period_key,notified_at,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.recipientPrincipalId},#{row.runId},#{row.executionRef},#{row.title},#{row.content},#{row.isRead},#{row.quotaId},#{row.periodKey},#{row.notifiedAt},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateNotification">UPDATE newplatform.user_notification SET
+        recipient_principal_id=#{row.recipientPrincipalId},run_id=#{row.runId},execution_ref=#{row.executionRef},title=#{row.title},content=#{row.content},is_read=#{row.isRead},quota_id=#{row.quotaId},period_key=#{row.periodKey},notified_at=#{row.notifiedAt},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteNotification">UPDATE newplatform.user_notification SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="UsageColumns">id AS "id",call_id AS "callId",principal_id AS "principalId",run_id AS "runId",execution_ref AS "executionRef",api_key_id AS "apiKeyId",request_id AS "requestId",model_resource_id AS "modelResourceId",model_revision_id AS "modelRevisionId",model_version AS "modelVersion",model_name AS "modelName",provider_model AS "providerModel",capability AS "capability",price_version AS "priceVersion",accounting_status AS "accountingStatus",outcome AS "outcome",started_at AS "startedAt",finished_at AS "finishedAt",duration_ms AS "durationMs",input_tokens AS "inputTokens",output_tokens AS "outputTokens",total_tokens AS "totalTokens",reserved_tokens AS "reservedTokens",input_upper_bound AS "inputUpperBound",output_upper_bound AS "outputUpperBound",token_bound_verified AS "tokenBoundVerified",token_enforcement AS "tokenEnforcement",raw_usage AS "rawUsage",error_code AS "errorCode",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findUsage" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$UsageRow">SELECT
+        <include refid="UsageColumns"/>
+        FROM newplatform.meter_model_call WHERE id=#{id}
+    </select>
+    <select id="listUsages" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$UsageRow">SELECT
+        <include refid="UsageColumns"/>
+        FROM newplatform.meter_model_call WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertUsage">INSERT INTO
+        newplatform.meter_model_call(id,call_id,principal_id,run_id,execution_ref,api_key_id,request_id,model_resource_id,model_revision_id,model_version,model_name,provider_model,capability,price_version,accounting_status,outcome,started_at,finished_at,duration_ms,input_tokens,output_tokens,total_tokens,reserved_tokens,input_upper_bound,output_upper_bound,token_bound_verified,token_enforcement,raw_usage,error_code,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.callId},#{row.principalId},#{row.runId},#{row.executionRef},#{row.apiKeyId},#{row.requestId},#{row.modelResourceId},#{row.modelRevisionId},#{row.modelVersion},#{row.modelName},#{row.providerModel},#{row.capability},#{row.priceVersion},#{row.accountingStatus},#{row.outcome},#{row.startedAt},#{row.finishedAt},#{row.durationMs},#{row.inputTokens},#{row.outputTokens},#{row.totalTokens},#{row.reservedTokens},#{row.inputUpperBound},#{row.outputUpperBound},#{row.tokenBoundVerified},#{row.tokenEnforcement},#{row.rawUsage},#{row.errorCode},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateUsage">UPDATE newplatform.meter_model_call SET
+        call_id=#{row.callId},principal_id=#{row.principalId},run_id=#{row.runId},execution_ref=#{row.executionRef},api_key_id=#{row.apiKeyId},request_id=#{row.requestId},model_resource_id=#{row.modelResourceId},model_revision_id=#{row.modelRevisionId},model_version=#{row.modelVersion},model_name=#{row.modelName},provider_model=#{row.providerModel},capability=#{row.capability},price_version=#{row.priceVersion},accounting_status=#{row.accountingStatus},outcome=#{row.outcome},started_at=#{row.startedAt},finished_at=#{row.finishedAt},duration_ms=#{row.durationMs},input_tokens=#{row.inputTokens},output_tokens=#{row.outputTokens},total_tokens=#{row.totalTokens},reserved_tokens=#{row.reservedTokens},input_upper_bound=#{row.inputUpperBound},output_upper_bound=#{row.outputUpperBound},token_bound_verified=#{row.tokenBoundVerified},token_enforcement=#{row.tokenEnforcement},raw_usage=#{row.rawUsage},error_code=#{row.errorCode},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteUsage">UPDATE newplatform.meter_model_call SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="QuotaColumns">id AS "id",created_by AS "createdBy",subject_type AS "subjectType",subject_principal_id AS "subjectPrincipalId",subject_org_id AS "subjectOrgId",org_scope AS "orgScope",period_code AS "periodCode",model_resource_id AS "modelResourceId",capability AS "capability",max_calls AS "maxCalls",max_concurrent AS "maxConcurrent",max_tokens AS "maxTokens",enabled AS "enabled",enforcement AS "enforcement",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findQuota" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$QuotaRow">SELECT
+        <include refid="QuotaColumns"/>
+        FROM newplatform.meter_quota_rule WHERE id=#{id}
+    </select>
+    <select id="listQuotas" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$QuotaRow">SELECT
+        <include refid="QuotaColumns"/>
+        FROM newplatform.meter_quota_rule WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertQuota">INSERT INTO
+        newplatform.meter_quota_rule(id,created_by,subject_type,subject_principal_id,subject_org_id,org_scope,period_code,model_resource_id,capability,max_calls,max_concurrent,max_tokens,enabled,enforcement,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.createdBy},#{row.subjectType},#{row.subjectPrincipalId},#{row.subjectOrgId},#{row.orgScope},#{row.periodCode},#{row.modelResourceId},#{row.capability},#{row.maxCalls},#{row.maxConcurrent},#{row.maxTokens},#{row.enabled},#{row.enforcement},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateQuota">UPDATE newplatform.meter_quota_rule SET
+        created_by=#{row.createdBy},subject_type=#{row.subjectType},subject_principal_id=#{row.subjectPrincipalId},subject_org_id=#{row.subjectOrgId},org_scope=#{row.orgScope},period_code=#{row.periodCode},model_resource_id=#{row.modelResourceId},capability=#{row.capability},max_calls=#{row.maxCalls},max_concurrent=#{row.maxConcurrent},max_tokens=#{row.maxTokens},enabled=#{row.enabled},enforcement=#{row.enforcement},row_version=#{row.version},status_cd=#{row.statusCd},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteQuota">UPDATE newplatform.meter_quota_rule SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <select id="listRunAttachments"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunAttachmentRow">SELECT run_id
+        AS "runId",file_id AS "fileId",ordinal AS "ordinal",row_version AS "version",status_cd AS "statusCd",created_at
+        AS "createdAt",updated_at AS "updatedAt" FROM newplatform.runtime_run_attachment WHERE run_id=#{parentId} AND
+        status_cd='VALID' ORDER BY ordinal
+    </select>
+    <update id="clearRunAttachments">UPDATE newplatform.runtime_run_attachment SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE run_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertRunAttachment">INSERT INTO
+        newplatform.runtime_run_attachment(run_id,file_id,ordinal,row_version,status_cd,created_at,updated_at) SELECT
+        CAST(#{row.runId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.fileId,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.ordinal,jdbcType=INTEGER} AS INTEGER),CAST(#{row.version,jdbcType=BIGINT} AS
+        BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM
+        newplatform.runtime_run_attachment WHERE run_id=#{row.runId} AND file_id=#{row.fileId})
+    </insert>
+    <update id="updateRunAttachment">UPDATE newplatform.runtime_run_attachment SET
+        ordinal=#{row.ordinal},row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt} WHERE
+        run_id=#{row.runId} AND file_id=#{row.fileId}
+    </update>
+    <select id="listRunResources"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunResourceRow">SELECT run_id AS
+        "runId",resource_id AS "resourceId",revision_id AS "revisionId",is_entry AS "isEntry",row_version AS
+        "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt" FROM
+        newplatform.runtime_run_resource WHERE run_id=#{parentId} AND status_cd='VALID' ORDER BY resource_id
+    </select>
+    <update id="clearRunResources">UPDATE newplatform.runtime_run_resource SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE run_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertRunResource">INSERT INTO
+        newplatform.runtime_run_resource(run_id,resource_id,revision_id,is_entry,row_version,status_cd,created_at,updated_at)
+        SELECT CAST(#{row.runId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.resourceId,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.revisionId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.isEntry,jdbcType=BOOLEAN} AS
+        BOOLEAN),CAST(#{row.version,jdbcType=BIGINT} AS BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM newplatform.runtime_run_resource WHERE run_id=#{row.runId} AND
+        resource_id=#{row.resourceId})
+    </insert>
+    <update id="updateRunResource">UPDATE newplatform.runtime_run_resource SET
+        revision_id=#{row.revisionId},is_entry=#{row.isEntry},row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt}
+        WHERE run_id=#{row.runId} AND resource_id=#{row.resourceId}
+    </update>
+    <select id="listNodeRuns" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NodeRunRow">
+        SELECT run_id AS "runId",node_id AS "nodeId",workflow_revision_id AS "workflowRevisionId",node_type AS
+        "nodeType",node_status AS "nodeStatus",input_data AS "inputData",output_data AS "outputData",started_at AS
+        "startedAt",finished_at AS "finishedAt",error_code AS "errorCode",error_type AS "errorType",row_version AS
+        "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt" FROM
+        newplatform.runtime_node_run WHERE run_id=#{parentId} AND status_cd='VALID' ORDER BY node_id
+    </select>
+    <update id="clearNodeRuns">UPDATE newplatform.runtime_node_run SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE run_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertNodeRun">INSERT INTO
+        newplatform.runtime_node_run(run_id,node_id,workflow_revision_id,node_type,node_status,input_data,output_data,started_at,finished_at,error_code,error_type,row_version,status_cd,created_at,updated_at)
+        SELECT CAST(#{row.runId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.nodeId,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.workflowRevisionId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.nodeType,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.nodeStatus,jdbcType=VARCHAR} AS TEXT),CAST(#{row.inputData,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.outputData,jdbcType=VARCHAR} AS TEXT),CAST(#{row.startedAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ),CAST(#{row.finishedAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ),CAST(#{row.errorCode,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.errorType,jdbcType=VARCHAR} AS TEXT),CAST(#{row.version,jdbcType=BIGINT} AS
+        BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM
+        newplatform.runtime_node_run WHERE run_id=#{row.runId} AND node_id=#{row.nodeId})
+    </insert>
+    <update id="updateNodeRun">UPDATE newplatform.runtime_node_run SET
+        workflow_revision_id=#{row.workflowRevisionId},node_type=#{row.nodeType},node_status=#{row.nodeStatus},input_data=#{row.inputData},output_data=#{row.outputData},started_at=#{row.startedAt},finished_at=#{row.finishedAt},error_code=#{row.errorCode},error_type=#{row.errorType},row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt}
+        WHERE run_id=#{row.runId} AND node_id=#{row.nodeId}
+    </update>
+    <select id="listAgentStateItems"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$AgentStateItemRow">SELECT
+        state_id AS "stateId",ordinal AS "ordinal",item_json AS "itemJson",row_version AS "version",status_cd AS
+        "statusCd",created_at AS "createdAt",updated_at AS "updatedAt" FROM newplatform.native_agent_state_item WHERE
+        state_id=#{parentId} AND status_cd='VALID' ORDER BY ordinal
+    </select>
+    <update id="clearAgentStateItems">UPDATE newplatform.native_agent_state_item SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE state_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertAgentStateItem">INSERT INTO
+        newplatform.native_agent_state_item(state_id,ordinal,item_json,row_version,status_cd,created_at,updated_at)
+        SELECT CAST(#{row.stateId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.ordinal,jdbcType=INTEGER} AS
+        INTEGER),CAST(#{row.itemJson,jdbcType=VARCHAR} AS TEXT),CAST(#{row.version,jdbcType=BIGINT} AS
+        BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM
+        newplatform.native_agent_state_item WHERE state_id=#{row.stateId} AND ordinal=#{row.ordinal})
+    </insert>
+    <update id="updateAgentStateItem">UPDATE newplatform.native_agent_state_item SET
+        item_json=#{row.itemJson},row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt} WHERE
+        state_id=#{row.stateId} AND ordinal=#{row.ordinal}
+    </update>
+    <select id="listScheduleResources"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleResourceRow">SELECT
+        schedule_id AS "scheduleId",resource_id AS "resourceId",revision_id AS "revisionId",row_version AS
+        "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt" FROM
+        newplatform.auto_schedule_resource WHERE schedule_id=#{parentId} AND status_cd='VALID' ORDER BY resource_id
+    </select>
+    <update id="clearScheduleResources">UPDATE newplatform.auto_schedule_resource SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE schedule_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertScheduleResource">INSERT INTO
+        newplatform.auto_schedule_resource(schedule_id,resource_id,revision_id,row_version,status_cd,created_at,updated_at)
+        SELECT CAST(#{row.scheduleId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.resourceId,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.revisionId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.version,jdbcType=BIGINT} AS
+        BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM
+        newplatform.auto_schedule_resource WHERE schedule_id=#{row.scheduleId} AND resource_id=#{row.resourceId})
+    </insert>
+    <update id="updateScheduleResource">UPDATE newplatform.auto_schedule_resource SET
+        revision_id=#{row.revisionId},row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt}
+        WHERE schedule_id=#{row.scheduleId} AND resource_id=#{row.resourceId}
+    </update>
+    <select id="listTriggerResources"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$TriggerResourceRow">SELECT
+        trigger_id AS "triggerId",resource_id AS "resourceId",revision_id AS "revisionId",row_version AS
+        "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt" FROM
+        newplatform.auto_trigger_resource WHERE trigger_id=#{parentId} AND status_cd='VALID' ORDER BY resource_id
+    </select>
+    <update id="clearTriggerResources">UPDATE newplatform.auto_trigger_resource SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE trigger_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertTriggerResource">INSERT INTO
+        newplatform.auto_trigger_resource(trigger_id,resource_id,revision_id,row_version,status_cd,created_at,updated_at)
+        SELECT CAST(#{row.triggerId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.resourceId,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.revisionId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.version,jdbcType=BIGINT} AS
+        BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM
+        newplatform.auto_trigger_resource WHERE trigger_id=#{row.triggerId} AND resource_id=#{row.resourceId})
+    </insert>
+    <update id="updateTriggerResource">UPDATE newplatform.auto_trigger_resource SET
+        revision_id=#{row.revisionId},row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt}
+        WHERE trigger_id=#{row.triggerId} AND resource_id=#{row.resourceId}
+    </update>
+    <select id="listCallOrgs" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$CallOrgRow">
+        SELECT call_id AS "callId",org_id AS "orgId",ordinal AS "ordinal",row_version AS "version",status_cd AS
+        "statusCd",created_at AS "createdAt",updated_at AS "updatedAt" FROM newplatform.meter_call_org WHERE
+        call_id=#{parentId} AND status_cd='VALID' ORDER BY ordinal
+    </select>
+    <update id="clearCallOrgs">UPDATE newplatform.meter_call_org SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE call_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertCallOrg">INSERT INTO
+        newplatform.meter_call_org(call_id,org_id,ordinal,row_version,status_cd,created_at,updated_at) SELECT
+        CAST(#{row.callId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.orgId,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.ordinal,jdbcType=INTEGER} AS INTEGER),CAST(#{row.version,jdbcType=BIGINT} AS
+        BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM
+        newplatform.meter_call_org WHERE call_id=#{row.callId} AND org_id=#{row.orgId})
+    </insert>
+    <update id="updateCallOrg">UPDATE newplatform.meter_call_org SET
+        ordinal=#{row.ordinal},row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt} WHERE
+        call_id=#{row.callId} AND org_id=#{row.orgId}
+    </update>
+    <select id="listCallQuotas"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$CallQuotaRow">SELECT call_id AS
+        "callId",quota_id AS "quotaId",row_version AS "version",status_cd AS "statusCd",created_at AS
+        "createdAt",updated_at AS "updatedAt" FROM newplatform.meter_call_quota WHERE call_id=#{parentId} AND
+        status_cd='VALID' ORDER BY quota_id
+    </select>
+    <update id="clearCallQuotas">UPDATE newplatform.meter_call_quota SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE call_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <insert id="insertCallQuota">INSERT INTO
+        newplatform.meter_call_quota(call_id,quota_id,row_version,status_cd,created_at,updated_at) SELECT
+        CAST(#{row.callId,jdbcType=VARCHAR} AS TEXT),CAST(#{row.quotaId,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.version,jdbcType=BIGINT} AS BIGINT),CAST(#{row.statusCd,jdbcType=VARCHAR} AS
+        TEXT),CAST(#{row.createdAt,jdbcType=TIMESTAMP} AS TIMESTAMPTZ),CAST(#{row.updatedAt,jdbcType=TIMESTAMP} AS
+        TIMESTAMPTZ) WHERE NOT EXISTS(SELECT 1 FROM newplatform.meter_call_quota WHERE call_id=#{row.callId} AND
+        quota_id=#{row.quotaId})
+    </insert>
+    <update id="updateCallQuota">UPDATE newplatform.meter_call_quota SET
+        row_version=#{row.version},status_cd=#{row.statusCd},updated_at=#{row.updatedAt} WHERE call_id=#{row.callId} AND
+        quota_id=#{row.quotaId}
+    </update>
+    <select id="listSessionsByOwner"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$SessionRow">SELECT
+        <include refid="SessionColumns"/>
+        FROM newplatform.chat_session WHERE status_cd='VALID' AND (owner_principal_id=#{owner}) ORDER BY updated_at
+        DESC,id DESC
+    </select>
+    <select id="listRunsByOwner" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">
+        SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE status_cd='VALID' AND (owner_principal_id=#{owner}) ORDER BY accepted_at
+        DESC,id DESC
+    </select>
+    <select id="listRunsBySession" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">
+        SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE status_cd='VALID' AND (session_id=#{session}) ORDER BY accepted_at,id
+    </select>
+    <select id="listNonterminalRuns" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">
+        SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE status_cd='VALID' AND (run_status NOT IN
+        ('COMPLETED','FAILED','CANCELLED','INTERRUPTED','WAITING_INPUT')) ORDER BY accepted_at,id
+    </select>
+    <select id="listReservedUsages"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$UsageRow">SELECT
+        <include refid="UsageColumns"/>
+        FROM newplatform.meter_model_call WHERE status_cd='VALID' AND (accounting_status='RESERVED') ORDER BY
+        started_at,id
+    </select>
+    <select id="listMessagesBySession"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$MessageRow">SELECT
+        <include refid="MessageColumns"/>
+        FROM newplatform.chat_message WHERE status_cd='VALID' AND (session_id=#{session} AND
+        owner_principal_id=#{owner}) ORDER BY sent_at,id
+    </select>
+    <select id="listEventsAfter" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$EventRow">
+        SELECT
+        <include refid="EventColumns"/>
+        FROM newplatform.runtime_event WHERE status_cd='VALID' AND (run_id=#{run} AND sequence &gt; #{after}) ORDER BY
+        sequence LIMIT #{limit}
+    </select>
+    <select id="listInteractionsByRun"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$InteractionRow">SELECT
+        <include refid="InteractionColumns"/>
+        FROM newplatform.runtime_interaction WHERE status_cd='VALID' AND (run_id=#{run}) ORDER BY created_at,id
+    </select>
+    <select id="listExpiredInteractions"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$InteractionRow">SELECT
+        <include refid="InteractionColumns"/>
+        FROM newplatform.runtime_interaction WHERE status_cd='VALID' AND (interaction_status='WAITING' AND expires_at
+        &lt;= #{now}) ORDER BY expires_at,id
+    </select>
+    <select id="listAgentStatesByNamespace"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$AgentStateRow">SELECT
+        <include refid="AgentStateColumns"/>
+        FROM newplatform.native_agent_state WHERE status_cd='VALID' AND (principal_ref IS NOT DISTINCT FROM #{owner} AND
+        session_namespace=#{session} AND native_deleted=FALSE) ORDER BY state_key
+    </select>
+    <select id="listAgentStatesByOwner"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$AgentStateRow">SELECT
+        <include refid="AgentStateColumns"/>
+        FROM newplatform.native_agent_state WHERE status_cd='VALID' AND (principal_ref IS NOT DISTINCT FROM #{owner} AND
+        native_deleted=FALSE) ORDER BY session_namespace,state_key
+    </select>
+    <select id="listNativeFilesByNamespace"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NativeFileRow">SELECT
+        <include refid="NativeFileColumns"/>
+        FROM newplatform.native_store_entry WHERE status_cd='VALID' AND (namespace_hash=#{hash} AND
+        namespace_json=#{namespace} AND native_deleted=FALSE) ORDER BY item_key LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="listSchedulesByOwner"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleRow">SELECT
+        <include refid="ScheduleColumns"/>
+        FROM newplatform.auto_schedule WHERE status_cd='VALID' AND (owner_principal_id=#{owner}) ORDER BY created_at,id
+    </select>
+    <select id="listSchedulesForTick"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleRow">SELECT
+        <include refid="ScheduleColumns"/>
+        FROM newplatform.auto_schedule WHERE status_cd='VALID' AND ((enabled=TRUE AND next_at &lt;= #{now}) OR
+        EXISTS(SELECT 1 FROM newplatform.auto_trigger t WHERE t.schedule_id=auto_schedule.id AND t.status_cd='VALID' AND
+        t.trigger_status='QUEUED')) ORDER BY next_at,id
+    </select>
+    <select id="listTriggersBySchedule"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleTriggerRow">SELECT
+        <include refid="ScheduleTriggerColumns"/>
+        FROM newplatform.auto_trigger WHERE status_cd='VALID' AND (schedule_id=#{schedule}) ORDER BY scheduled_at
+        DESC,id DESC
+    </select>
+    <select id="listActiveTriggers"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleTriggerRow">SELECT
+        <include refid="ScheduleTriggerColumns"/>
+        FROM newplatform.auto_trigger WHERE status_cd='VALID' AND (trigger_status IN ('RUNNING','CLAIMED','QUEUED'))
+        ORDER BY created_at,id
+    </select>
+    <select id="listNotificationsByOwner"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NotificationRow">SELECT
+        <include refid="NotificationColumns"/>
+        FROM newplatform.user_notification WHERE status_cd='VALID' AND (recipient_principal_id=#{owner}) ORDER BY
+        created_at DESC,id DESC
+    </select>
+    <select id="listUsagesByOwner" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$UsageRow">
+        SELECT
+        <include refid="UsageColumns"/>
+        FROM newplatform.meter_model_call WHERE status_cd='VALID' AND ((CAST(#{owner} AS TEXT) IS NULL OR
+        principal_id=#{owner})) ORDER BY started_at DESC,id DESC
+    </select>
+    <select id="findRunByClientRequest"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE session_id=#{session} AND client_request_id=#{request}
+    </select>
+    <select id="queryUsages" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$UsageRow">SELECT
+        <include refid="UsageColumns"/>
+        FROM newplatform.meter_model_call WHERE status_cd='VALID'
+        <if test="owner != null">AND principal_id=#{owner}</if>
+        <if test="model != null">AND model_resource_id=#{model}</if>
+        <if test="capability != null">AND capability=#{capability}</if>
+        <if test="from != null">AND started_at &gt;= #{from}</if>
+        <if test="to != null">AND started_at &lt; #{to}</if>
+        ORDER BY started_at DESC,id DESC LIMIT #{limit} OFFSET #{offset}
+    </select>
+  <select id="aggregateQuota" resultType="java.util.LinkedHashMap">
+SELECT COUNT(CASE WHEN <include refid="InPeriod"/> THEN 1 END) AS calls,
+ COALESCE(SUM(CASE WHEN accounting_status='RESERVED' THEN 1 ELSE 0 END),0) AS concurrent,
+ COALESCE(SUM(CASE WHEN <include refid="InPeriod"/> THEN CASE WHEN accounting_status='SETTLED' THEN COALESCE(total_tokens,0) ELSE reserved_tokens END ELSE 0 END),0) AS tokens,
+ COALESCE(SUM(CASE WHEN <include refid="InPeriod"/> AND accounting_status='UNKNOWN' THEN 1 ELSE 0 END),0) AS "unknownCalls"
+      FROM newplatform.meter_model_call c WHERE c.status_cd='VALID'
+<if test="principal != null">AND c.principal_id=#{principal}</if>
+      <if test="orgs != null">AND EXISTS(SELECT 1 FROM newplatform.meter_call_org o WHERE o.call_id=c.id AND
+          o.status_cd='VALID' AND o.org_id IN (
+          <choose>
+              <when test="subtree">WITH RECURSIVE descendants(id) AS (<foreach collection="orgs" item="org"
+                                                                               separator=" UNION ">SELECT CAST(#{org} AS
+                  VARCHAR(240))
+              </foreach> UNION SELECT child.id FROM newplatform.iam_org child JOIN descendants parent ON
+                  child.parent_id=parent.id WHERE child.status_cd='VALID') SELECT id FROM descendants
+              </when>
+              <otherwise>
+                  <foreach collection="orgs" item="org" separator=",">#{org}</foreach>
+              </otherwise>
+          </choose>
+          ))
+      </if>
+<if test="model != null">AND c.model_resource_id=#{model}</if><if test="capability != null">AND c.capability=#{capability}</if>
+  </select>
+  <sql id="InPeriod">(CAST(#{from,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) IS NULL OR started_at &gt;= #{from,jdbcType=TIMESTAMP}) AND (CAST(#{to,jdbcType=TIMESTAMP} AS TIMESTAMPTZ) IS NULL OR started_at &lt; #{to,jdbcType=TIMESTAMP})</sql>
+    <select id="hasFileAttachment" resultType="boolean">SELECT EXISTS(SELECT 1 FROM newplatform.runtime_run_attachment a
+        JOIN newplatform.runtime_run r ON r.id=a.run_id WHERE a.file_id=#{fileId} AND a.status_cd='VALID' AND
+        r.status_cd='VALID')
+    </select>
+  <select id="listApplicableQuotas" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$QuotaRow">
+      SELECT
+      <include refid="QuotaColumns"/>
+      FROM newplatform.meter_quota_rule q WHERE q.status_cd='VALID'
+<if test="enabledOnly">AND q.enabled=TRUE</if>
+<if test="model != null">AND (q.model_resource_id IS NULL OR q.model_resource_id=#{model})</if>
+<if test="capability != null">AND (q.capability IS NULL OR q.capability=#{capability})</if>
+AND (q.subject_type='GLOBAL' OR (q.subject_type='USER' AND q.subject_principal_id=#{principal})
+      <if test="orgs != null and !orgs.isEmpty()">OR (q.subject_type='ORG' AND (q.subject_org_id IN <foreach
+              collection="orgs" item="org" open="(" close=")" separator=",">#{org}
+      </foreach> OR (q.org_scope='SUBTREE' AND q.subject_org_id IN (WITH RECURSIVE ancestors(id,parent_id) AS (SELECT
+          id,parent_id FROM newplatform.iam_org WHERE id IN <foreach collection="orgs" item="org" open="(" close=")"
+                                                                     separator=",">#{org}
+          </foreach> UNION SELECT p.id,p.parent_id FROM newplatform.iam_org p JOIN ancestors c ON p.id=c.parent_id WHERE
+          p.status_cd='VALID') SELECT id FROM ancestors))))
+      </if>
+      )
+ORDER BY q.id
+  </select>
+    <select id="queryRuns" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE status_cd='VALID'
+        <if test="owner != null">AND owner_principal_id=#{owner}</if>
+        <if test="session != null">AND session_id=#{session}</if>
+        <if test="from != null">AND accepted_at &gt;= #{from}</if>
+        <if test="to != null">AND accepted_at &lt; #{to}</if>
+        ORDER BY accepted_at DESC,id DESC LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="queryMessages" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$MessageRow">
+        SELECT
+        <include refid="MessageColumns"/>
+        FROM newplatform.chat_message WHERE status_cd='VALID' AND session_id=#{session} AND owner_principal_id=#{owner}<if
+            test="before != null">AND (sent_at &lt; #{before} OR (sent_at=#{before} AND id &lt; #{beforeId}))
+    </if> ORDER BY sent_at DESC,id DESC LIMIT #{limit}
+    </select>
+    <select id="listWaitingRuns" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">
+        SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run WHERE status_cd='VALID' AND run_status='WAITING_INPUT' ORDER BY accepted_at,id
+    </select>
+    <select id="querySessions" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$SessionRow">
+        SELECT
+        <include refid="SessionColumns"/>
+        FROM newplatform.chat_session WHERE status_cd='VALID' AND owner_principal_id=#{owner}<if test="before != null">
+        AND (updated_at &lt; #{before} OR (updated_at=#{before} AND id &lt; #{beforeId}))
+    </if> ORDER BY updated_at DESC,id DESC LIMIT #{limit}
+    </select>
+  <!-- 目录活动时间只来自最近实际Run和会话创建，元信息更新不影响聊天排序。 -->
+  <sql id="SessionDirectory">
+    WITH session_directory AS (
+      SELECT s.*,
+      COALESCE((SELECT r.entry_resource_id FROM newplatform.runtime_run r WHERE r.session_id=s.id AND
+      r.status_cd='VALID' ORDER BY COALESCE(r.accepted_at,r.created_at) DESC,r.id DESC LIMIT 1),s.entry_resource_id) AS
+      latest_resource_id,
+      COALESCE((SELECT COALESCE(r.finished_at,r.started_at,r.accepted_at,r.created_at) FROM newplatform.runtime_run r
+      WHERE r.session_id=s.id AND r.status_cd='VALID' ORDER BY COALESCE(r.accepted_at,r.created_at) DESC,r.id DESC LIMIT
+      1),s.opened_at,s.created_at) AS last_activity_at
+      FROM newplatform.chat_session s WHERE s.status_cd='VALID' AND s.owner_principal_id=#{owner}
+      <if test="sessionId != null and sessionId != ''">AND s.id=#{sessionId}</if>
+    )
+  </sql>
+  <sql id="SessionPageWhere">
+    WHERE status_cd='VALID' AND owner_principal_id=#{owner}
+    <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',id,title,latest_resource_id)) LIKE '%' || LOWER(#{q}) || '%'</if>
+    <if test="resourceId != null and resourceId != ''">AND latest_resource_id=#{resourceId}</if>
+    <if test="kind != null and kind != ''">
+        AND (<if test="kind == 'MODEL'">latest_resource_id IS NULL OR</if>EXISTS (SELECT 1 FROM
+        newplatform.asset_resource entry WHERE entry.id=latest_resource_id AND entry.resource_type=#{kind}))
+    </if>
+  </sql>
+  <sql id="PageWindow"><if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if></sql>
+  <select id="pageSessions" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$SessionRow">
+    <include refid="SessionDirectory"/>
+    SELECT <include refid="SessionColumns"/>,latest_resource_id AS "latestResourceId",last_activity_at AS "lastActivityAt"
+    FROM session_directory <include refid="SessionPageWhere"/>
+    ORDER BY <if test="pinnedFirst">pinned DESC,</if>last_activity_at DESC,id DESC <include refid="PageWindow"/>
+  </select>
+  <select id="countSessions" resultType="long"><include refid="SessionDirectory"/> SELECT COUNT(*) FROM session_directory <include refid="SessionPageWhere"/></select>
+  <sql id="RunPageWhere">
+    WHERE status_cd='VALID' AND owner_principal_id=#{owner}
+      <if test="kind != null and kind != ''">AND EXISTS (SELECT 1 FROM newplatform.asset_resource entry WHERE
+          entry.id=entry_resource_id AND entry.resource_type=#{kind})
+      </if>
+    <if test="resourceId != null and resourceId != ''">AND entry_resource_id=#{resourceId}</if>
+    <if test="sessionId != null and sessionId != ''">AND session_id=#{sessionId}</if>
+    <if test="status != null and status != ''">AND run_status=#{status}</if>
+    <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',id,session_id,entry_resource_id,run_status,input_text)) LIKE '%' || LOWER(#{q}) || '%'</if>
+  </sql>
+    <select id="pageRuns" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$RunRow">SELECT
+        <include refid="RunColumns"/>
+        FROM newplatform.runtime_run
+        <include refid="RunPageWhere"/>
+        ORDER BY accepted_at DESC,id DESC
+        <include refid="PageWindow"/>
+    </select>
+    <select id="countRuns" resultType="long">SELECT COUNT(*) FROM newplatform.runtime_run
+        <include refid="RunPageWhere"/>
+    </select>
+  <sql id="SchedulePageWhere">
+      WHERE status_cd='VALID' AND ((system_managed=FALSE AND owner_principal_id=#{owner})
+      <if test="includeSystemSchedules">OR (system_managed=TRUE AND target_type='HTTP')</if>)
+      <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',id,name,entry_resource_id,trigger_kind,target_type)) LIKE
+          '%' || LOWER(#{q}) || '%'
+      </if>
+  </sql>
+    <select id="pageSchedules" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleRow">
+        SELECT
+        <include refid="ScheduleColumns"/>
+        FROM newplatform.auto_schedule
+        <include refid="SchedulePageWhere"/>
+        ORDER BY created_at,id
+        <include refid="PageWindow"/>
+    </select>
+    <select id="countSchedules" resultType="long">SELECT COUNT(*) FROM newplatform.auto_schedule
+        <include refid="SchedulePageWhere"/>
+    </select>
+  <!-- 全筛选范围聚合独立于列表窗口；今日边界由服务端按上海自然日传入，兼容 PostgreSQL 9.2。 -->
+  <select id="scheduleSummary" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleSummaryRow">
+      WITH matched_schedules AS (SELECT id,enabled FROM newplatform.auto_schedule<include refid="SchedulePageWhere"/>),
+      today_triggers AS (SELECT t.trigger_status FROM newplatform.auto_trigger t JOIN matched_schedules s ON
+      s.id=t.schedule_id
+      WHERE t.status_cd='VALID' AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to})
+    SELECT (SELECT COUNT(*) FROM matched_schedules) AS total,
+      (SELECT COUNT(*) FROM matched_schedules WHERE enabled) AS enabled,
+      (SELECT COUNT(*) FROM matched_schedules WHERE NOT enabled) AS disabled,
+      (SELECT COUNT(*) FROM today_triggers) AS "todayTotal",
+      (SELECT COUNT(*) FROM today_triggers WHERE trigger_status IN ('COMPLETED','SUCCEEDED')) AS "todaySucceeded",
+      (SELECT COUNT(*) FROM today_triggers WHERE trigger_status IN ('FAILED','CANCELLED','INTERRUPTED')) AS "todayFailed"
+  </select>
+  <sql id="TriggerPageWhere">
+    WHERE status_cd='VALID' AND schedule_id=#{scheduleId}
+      <if test="q != null and q != ''">AND LOWER(CONCAT_WS('
+          ',id,run_id,entry_resource_id,trigger_status,reason,summary)) LIKE '%' || LOWER(#{q}) || '%'
+      </if>
+  </sql>
+    <select id="pageTriggers"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$ScheduleTriggerRow">SELECT
+        <include refid="ScheduleTriggerColumns"/>
+        FROM newplatform.auto_trigger
+        <include refid="TriggerPageWhere"/>
+        ORDER BY created_at DESC,id DESC
+        <include refid="PageWindow"/>
+    </select>
+    <select id="countTriggers" resultType="long">SELECT COUNT(*) FROM newplatform.auto_trigger
+        <include refid="TriggerPageWhere"/>
+    </select>
+  <sql id="NotificationPageWhere">
+    WHERE status_cd='VALID' AND recipient_principal_id=#{owner}
+    <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',id,title,content,run_id,execution_ref)) LIKE '%' || LOWER(#{q}) || '%'</if>
+  </sql>
+    <select id="pageNotifications"
+            resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$NotificationRow">SELECT
+        <include refid="NotificationColumns"/>
+        FROM newplatform.user_notification
+        <include refid="NotificationPageWhere"/>
+        ORDER BY created_at DESC,id DESC
+        <include refid="PageWindow"/>
+    </select>
+    <select id="countNotifications" resultType="long">SELECT COUNT(*) FROM newplatform.user_notification
+        <include refid="NotificationPageWhere"/>
+    </select>
+  <sql id="UsagePageWhere">
+    WHERE status_cd='VALID'
+    <if test="owner != null">AND principal_id=#{owner}</if>
+    <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',id,run_id,execution_ref,principal_id,model_resource_id,model_name,provider_model,capability,accounting_status,outcome,error_code)) LIKE '%' || LOWER(#{q}) || '%'</if>
+  </sql>
+    <select id="pageUsages" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$UsageRow">SELECT
+        <include refid="UsageColumns"/>
+        FROM newplatform.meter_model_call
+        <include refid="UsagePageWhere"/>
+        ORDER BY started_at DESC,id DESC
+        <include refid="PageWindow"/>
+    </select>
+    <select id="countUsages" resultType="long">SELECT COUNT(*) FROM newplatform.meter_model_call
+        <include refid="UsagePageWhere"/>
+    </select>
+  <!-- 配额页面复用原USER/GLOBAL/ORG及祖先匹配语义；EXISTS不造成重复计数。 -->
+  <sql id="QuotaPageWhere">
+    WHERE q.status_cd='VALID'
+    <if test="!admin">
+      AND (q.subject_type='GLOBAL' OR (q.subject_type='USER' AND q.subject_principal_id=#{owner})
+        <if test="orgs != null and !orgs.isEmpty()">OR (q.subject_type='ORG' AND (q.subject_org_id IN <foreach
+                collection="orgs" item="org" open="(" close=")" separator=",">#{org}
+        </foreach> OR (q.org_scope='SUBTREE' AND q.subject_org_id IN (WITH RECURSIVE ancestors(id,parent_id) AS (SELECT
+            id,parent_id FROM newplatform.iam_org WHERE id IN <foreach collection="orgs" item="org" open="(" close=")"
+                                                                       separator=",">#{org}
+            </foreach> UNION SELECT p.id,p.parent_id FROM newplatform.iam_org p JOIN ancestors c ON p.id=c.parent_id
+            WHERE p.status_cd='VALID') SELECT id FROM ancestors))))
+        </if>
+        )
+    </if>
+    <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',q.id,q.subject_type,q.subject_principal_id,q.subject_org_id,q.period_code,q.model_resource_id,q.capability,q.enforcement)) LIKE '%' || LOWER(#{q}) || '%'</if>
+  </sql>
+    <select id="pageQuotas" resultType="com.shenzhenenergy.newplatform.persistence.runtime.RuntimeRows$QuotaRow">SELECT
+        <include refid="QuotaColumns"/>
+        FROM newplatform.meter_quota_rule q
+        <include refid="QuotaPageWhere"/>
+        ORDER BY q.id
+        <include refid="PageWindow"/>
+    </select>
+    <select id="countQuotas" resultType="long">SELECT COUNT(*) FROM newplatform.meter_quota_rule q
+        <include refid="QuotaPageWhere"/>
+    </select>
+</mapper>

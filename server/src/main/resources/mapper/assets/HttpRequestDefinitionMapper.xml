@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.HttpRequestDefinitionMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$HttpRequestDefinition">
+    <result column="revision_id" property="revisionId" />
+    <result column="http_method" property="httpMethod" />
+    <result column="url" property="url" />
+    <result column="timeout_seconds" property="timeoutSeconds" />
+    <result column="body_encoding" property="bodyEncoding" />
+    <result column="headers" property="headers" />
+    <result column="body" property="body" />
+    <result column="input_schema" property="inputSchema" />
+    <result column="parameter_mapping" property="parameterMapping" />
+    <result column="output_mapping" property="outputMapping" />
+    <result column="output_schema" property="outputSchema" />
+    <result column="response_type" property="responseType" />
+    <result column="success_status_codes" property="successStatusCodes" />
+    <result column="success_condition" property="successCondition" />
+    <result column="auth_mode" property="authMode" />
+    <result column="read_only" property="readOnly" />
+    <result column="configured_fields" property="configuredFields" />
+    <result column="blank_references" property="blankReferences" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        revision_id,http_method,url,timeout_seconds,body_encoding,headers,"body",input_schema,parameter_mapping,output_mapping,output_schema,response_type,success_status_codes,success_condition,auth_mode,read_only,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.http_request_definition WHERE revision_id=#{revisionId}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.http_request_definition
+        (revision_id,http_method,url,timeout_seconds,body_encoding,headers,"body",input_schema,parameter_mapping,output_mapping,output_schema,response_type,success_status_codes,success_condition,auth_mode,read_only,configured_fields,blank_references,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.revisionId},#{row.httpMethod},#{row.url},#{row.timeoutSeconds},#{row.bodyEncoding},#{row.headers},#{row.body},#{row.inputSchema},#{row.parameterMapping},#{row.outputMapping},#{row.outputSchema},#{row.responseType},#{row.successStatusCodes},#{row.successCondition},#{row.authMode},#{row.readOnly},#{row.configuredFields},#{row.blankReferences},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.http_request_definition SET
+        http_method=#{row.httpMethod},url=#{row.url},timeout_seconds=#{row.timeoutSeconds},body_encoding=#{row.bodyEncoding},headers=#{row.headers},"body"=#{row.body},input_schema=#{row.inputSchema},parameter_mapping=#{row.parameterMapping},output_mapping=#{row.outputMapping},output_schema=#{row.outputSchema},response_type=#{row.responseType},success_status_codes=#{row.successStatusCodes},success_condition=#{row.successCondition},auth_mode=#{row.authMode},read_only=#{row.readOnly},configured_fields=#{row.configuredFields},blank_references=#{row.blankReferences},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND row_version=#{expectedVersion}
+    </update>
+    <select id="findForRevisions" resultMap="row">SELECT
+        revision_id,http_method,url,timeout_seconds,body_encoding,headers,"body",input_schema,parameter_mapping,output_mapping,output_schema,response_type,success_status_codes,success_condition,auth_mode,read_only,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.http_request_definition WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+</mapper>

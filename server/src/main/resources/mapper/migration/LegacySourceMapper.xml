@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.migration.LegacySourceMapper">
+  <!-- 源schema仅接受MigrationOptions校验的标识符；所有业务值使用参数绑定。 -->
+  <select id="identity" resultType="com.shenzhenenergy.newplatform.migration.MigrationRows$DatabaseIdentity">
+    SELECT current_database() AS database_name, current_setting('server_version') AS server_version,
+           CAST(current_setting('server_version_num') AS INTEGER) AS server_version_num, current_schema() AS current_schema
+  </select>
+  <select id="kinds" resultType="java.lang.String">
+    SELECT DISTINCT kind FROM "${sourceSchema}".platform_record ORDER BY kind
+  </select>
+  <select id="page" resultType="com.shenzhenenergy.newplatform.migration.MigrationRows$Source" useCache="false">
+    SELECT kind,id,owner_id,resource_id,payload,version,status_cd,created_at,updated_at
+    FROM "${sourceSchema}".platform_record
+    WHERE kind=#{kind}
+    <if test="afterId != null">AND id COLLATE "C" &gt; #{afterId} COLLATE "C"</if>
+    ORDER BY id COLLATE "C" LIMIT #{limit}
+  </select>
+</mapper>

@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.externalauth.ExternalAuthMapper">
+    <sql id="AuthConnectorColumns">id AS id,code AS code,name AS name,enabled AS enabled,verify_url AS
+        verifyUrl,timeout_seconds AS timeoutSeconds,organization_binding_mode AS organizationBindingMode,root_org_id AS
+        rootOrgId,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt,(SELECT
+        o.name FROM newplatform.iam_org o WHERE o.id=auth_connector.root_org_id AND o.parent_id IS NULL) AS rootOrgName
+    </sql>
+    <select id="findAuthConnector"
+            resultType="com.shenzhenenergy.newplatform.persistence.externalauth.AuthConnectorRow">SELECT
+        <include refid="AuthConnectorColumns"/>
+        FROM newplatform.auth_connector WHERE id=#{id}
+    </select>
+    <update id="updateAuthConnector">UPDATE newplatform.auth_connector SET
+        code=#{row.code,jdbcType=VARCHAR},name=#{row.name,jdbcType=VARCHAR},enabled=#{row.enabled,jdbcType=BOOLEAN},verify_url=#{row.verifyUrl,jdbcType=VARCHAR},timeout_seconds=#{row.timeoutSeconds,jdbcType=INTEGER},organization_binding_mode=#{row.organizationBindingMode,jdbcType=VARCHAR},root_org_id=#{row.rootOrgId,jdbcType=VARCHAR},status_cd=#{row.statusCd,jdbcType=VARCHAR},row_version=#{row.version,jdbcType=BIGINT},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <insert id="insertAuthConnector">INSERT INTO newplatform.auth_connector
+        (id,code,name,enabled,verify_url,timeout_seconds,organization_binding_mode,root_org_id,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id,jdbcType=VARCHAR},#{row.code,jdbcType=VARCHAR},#{row.name,jdbcType=VARCHAR},#{row.enabled,jdbcType=BOOLEAN},#{row.verifyUrl,jdbcType=VARCHAR},#{row.timeoutSeconds,jdbcType=INTEGER},#{row.organizationBindingMode,jdbcType=VARCHAR},#{row.rootOrgId,jdbcType=VARCHAR},#{row.statusCd,jdbcType=VARCHAR},#{row.version,jdbcType=BIGINT},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <sql id="BusinessSystemColumns">id,name,status_cd AS statusCd,row_version AS version,created_at AS
+        createdAt,updated_at AS updatedAt,EXISTS(SELECT 1 FROM newplatform.auth_connector c WHERE
+        c.code=auth_business_system.id) AS
+        configured
+    </sql>
+    <select id="findBusinessSystem"
+            resultType="com.shenzhenenergy.newplatform.persistence.externalauth.BusinessSystemRow">SELECT
+        <include refid="BusinessSystemColumns"/>
+        FROM newplatform.auth_business_system WHERE id=#{id} AND status_cd='VALID'
+    </select>
+    <select id="businessSystems" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.BusinessSystemRow">
+        SELECT
+        <include refid="BusinessSystemColumns"/>
+        FROM newplatform.auth_business_system WHERE status_cd='VALID' ORDER BY name,id
+    </select>
+    <sql id="RootOrganizationFilter">parent_id IS NULL AND enabled AND directory_present AND synced_at IS NOT NULL AND
+        status_cd='VALID'
+        <if test="q != null">AND STRPOS(LOWER(name || ' ' || id),LOWER(#{q}))&gt;0</if>
+    </sql>
+    <select id="rootOrganizations" resultType="com.shenzhenenergy.newplatform.persistence.identity.OrganizationRow">
+        SELECT id,name FROM newplatform.iam_org WHERE
+        <include refid="RootOrganizationFilter"/>
+        ORDER BY name,id LIMIT #{page.pageSize} OFFSET #{page.offset}
+    </select>
+    <select id="countRootOrganizations" resultType="long">SELECT COUNT(*) FROM newplatform.iam_org WHERE
+        <include refid="RootOrganizationFilter"/>
+    </select>
+  <sql id="AuthEntryColumns">id AS id,connector_id AS connectorId,enabled AS enabled,credential_location AS credentialLocation,credential_name AS credentialName,default_target AS defaultTarget,target_allowlist_json AS targetAllowlistJson,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt</sql>
+    <select id="findAuthEntry" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.AuthEntryRow">SELECT
+        <include refid="AuthEntryColumns"/>
+        FROM newplatform.auth_entry WHERE id=#{id}
+    </select>
+    <update id="updateAuthEntry">UPDATE newplatform.auth_entry SET
+        connector_id=#{row.connectorId,jdbcType=VARCHAR},enabled=#{row.enabled,jdbcType=BOOLEAN},credential_location=#{row.credentialLocation,jdbcType=VARCHAR},credential_name=#{row.credentialName,jdbcType=VARCHAR},default_target=#{row.defaultTarget,jdbcType=VARCHAR},target_allowlist_json=#{row.targetAllowlistJson,jdbcType=VARCHAR},status_cd=#{row.statusCd,jdbcType=VARCHAR},row_version=#{row.version,jdbcType=BIGINT},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <insert id="insertAuthEntry">INSERT INTO newplatform.auth_entry
+        (id,connector_id,enabled,credential_location,credential_name,default_target,target_allowlist_json,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id,jdbcType=VARCHAR},#{row.connectorId,jdbcType=VARCHAR},#{row.enabled,jdbcType=BOOLEAN},#{row.credentialLocation,jdbcType=VARCHAR},#{row.credentialName,jdbcType=VARCHAR},#{row.defaultTarget,jdbcType=VARCHAR},#{row.targetAllowlistJson,jdbcType=VARCHAR},#{row.statusCd,jdbcType=VARCHAR},#{row.version,jdbcType=BIGINT},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <sql id="ExternalIdentityColumns">id AS id,connector_id AS connectorId,external_subject_id AS
+        externalSubjectId,platform_user_id AS platformUserId,enabled AS enabled,last_login_at AS
+        lastLoginAt,last_login_at=TIMESTAMPTZ '-infinity' AS pendingFirstLogin,status_cd AS statusCd,row_version AS
+        version,created_at AS createdAt,updated_at AS updatedAt
+    </sql>
+    <select id="findExternalIdentity"
+            resultType="com.shenzhenenergy.newplatform.persistence.externalauth.ExternalIdentityRow">SELECT
+        <include refid="ExternalIdentityColumns"/>
+        FROM newplatform.auth_external_identity WHERE id=#{id}
+    </select>
+    <update id="updateExternalIdentity">UPDATE newplatform.auth_external_identity SET
+        connector_id=#{row.connectorId,jdbcType=VARCHAR},external_subject_id=#{row.externalSubjectId,jdbcType=VARCHAR},platform_user_id=#{row.platformUserId,jdbcType=VARCHAR},enabled=#{row.enabled,jdbcType=BOOLEAN},last_login_at=#{row.lastLoginAt,jdbcType=TIMESTAMP},status_cd=#{row.statusCd,jdbcType=VARCHAR},row_version=#{row.version,jdbcType=BIGINT},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <insert id="insertExternalIdentity">INSERT INTO newplatform.auth_external_identity
+        (id,connector_id,external_subject_id,platform_user_id,enabled,last_login_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id,jdbcType=VARCHAR},#{row.connectorId,jdbcType=VARCHAR},#{row.externalSubjectId,jdbcType=VARCHAR},#{row.platformUserId,jdbcType=VARCHAR},#{row.enabled,jdbcType=BOOLEAN},#{row.lastLoginAt,jdbcType=TIMESTAMP},#{row.statusCd,jdbcType=VARCHAR},#{row.version,jdbcType=BIGINT},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <select id="investmentBindingCandidates"
+            resultType="com.shenzhenenergy.newplatform.persistence.externalauth.InvestmentIdentityBinding$Candidate">
+        WITH requested (login_name, userhub_user_id) AS (VALUES
+        <foreach collection="bindings" item="binding" separator=",">
+            (CAST(#{binding.investmentLoginName,jdbcType=VARCHAR} AS VARCHAR),
+            CAST(#{binding.userHubUserId,jdbcType=VARCHAR} AS VARCHAR))
+        </foreach>
+        ), directory_candidates AS (
+        SELECT r.login_name, COUNT(u.id) AS match_count, MIN(u.id) AS user_id
+        FROM requested r
+        LEFT JOIN newplatform.iam_user u
+        ON u.profile_source='USERHUB' AND u.profile_synced_at IS NOT NULL AND u.status_cd='VALID'
+        AND u.user_name=r.login_name AND (r.userhub_user_id IS NULL OR u.id=r.userhub_user_id)
+        GROUP BY r.login_name
+        ), matched AS (
+        SELECT r.login_name, r.userhub_user_id, c.match_count,
+        e.id AS binding_id, e.enabled AS binding_enabled, e.status_cd AS binding_status,
+        COALESCE(e.platform_user_id, CASE WHEN c.match_count=1 THEN c.user_id END) AS platform_user_id
+        FROM requested r JOIN directory_candidates c ON c.login_name=r.login_name
+        LEFT JOIN newplatform.auth_external_identity e
+        ON e.connector_id=#{connectorId} AND e.external_subject_id=r.login_name
+        )
+        SELECT m.login_name AS investmentLoginName, m.platform_user_id AS platformUserId,
+        CASE
+        WHEN m.binding_id IS NOT NULL AND (NOT m.binding_enabled OR m.binding_status&lt;&gt;'VALID')
+        THEN 'BINDING_UNAVAILABLE'
+        WHEN m.binding_id IS NOT NULL AND m.userhub_user_id IS NOT NULL AND m.userhub_user_id&lt;&gt;m.platform_user_id
+        THEN 'OWNER_CONFLICT'
+        WHEN m.binding_id IS NULL AND m.match_count=0 THEN 'USER_NOT_FOUND'
+        WHEN m.binding_id IS NULL AND m.match_count&gt;1 THEN 'USER_AMBIGUOUS'
+        WHEN u.id IS NULL OR p.id IS NULL THEN 'USER_UNAVAILABLE'
+        WHEN EXISTS (
+        SELECT 1 FROM newplatform.auth_external_identity other
+        WHERE other.connector_id=#{connectorId} AND other.platform_user_id=m.platform_user_id
+        AND other.external_subject_id&lt;&gt;m.login_name AND other.status_cd='VALID'
+        ) THEN 'OWNER_CONFLICT'
+        WHEN m.binding_id IS NOT NULL THEN 'ALREADY_BOUND'
+        ELSE 'CREATABLE'
+        END AS outcome
+        FROM matched m
+        LEFT JOIN newplatform.iam_user u ON u.id=m.platform_user_id AND u.enabled AND u.status_cd='VALID'
+        LEFT JOIN newplatform.iam_principal p ON p.id=m.platform_user_id AND p.principal_type='USER' AND
+        p.status_cd='VALID'
+        ORDER BY m.login_name
+    </select>
+    <insert id="insertPreboundIdentities">
+        INSERT INTO newplatform.auth_external_identity
+        (id,connector_id,external_subject_id,platform_user_id,enabled,last_login_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        <foreach collection="rows" item="row" separator=",">
+            (#{row.id,jdbcType=VARCHAR},#{row.connectorId,jdbcType=VARCHAR},#{row.externalSubjectId,jdbcType=VARCHAR},
+            #{row.platformUserId,jdbcType=VARCHAR},#{row.enabled,jdbcType=BOOLEAN},TIMESTAMPTZ '-infinity',
+            #{row.statusCd,jdbcType=VARCHAR},#{row.version,jdbcType=BIGINT},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+        </foreach>
+    </insert>
+  <sql id="ExternalOrgColumns">id AS id,connector_id AS connectorId,external_org_id AS externalOrgId,platform_org_id AS platformOrgId,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt</sql>
+    <select id="findExternalOrg" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.ExternalOrgRow">
+        SELECT
+        <include refid="ExternalOrgColumns"/>
+        FROM newplatform.auth_external_org WHERE id=#{id}
+    </select>
+    <update id="updateExternalOrg">UPDATE newplatform.auth_external_org SET
+        connector_id=#{row.connectorId,jdbcType=VARCHAR},external_org_id=#{row.externalOrgId,jdbcType=VARCHAR},platform_org_id=#{row.platformOrgId,jdbcType=VARCHAR},status_cd=#{row.statusCd,jdbcType=VARCHAR},row_version=#{row.version,jdbcType=BIGINT},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <insert id="insertExternalOrg">INSERT INTO newplatform.auth_external_org
+        (id,connector_id,external_org_id,platform_org_id,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.id,jdbcType=VARCHAR},#{row.connectorId,jdbcType=VARCHAR},#{row.externalOrgId,jdbcType=VARCHAR},#{row.platformOrgId,jdbcType=VARCHAR},#{row.statusCd,jdbcType=VARCHAR},#{row.version,jdbcType=BIGINT},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+  <sql id="AuthLoginEventColumns">id AS id,connector_id AS connectorId,entry_code AS entryCode,user_id AS userId,session_id AS sessionId,outcome AS outcome,error_code AS errorCode,request_id AS requestId,trace_id AS traceId,duration_ms AS durationMs,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt</sql>
+    <insert id="insertAuthLoginEvent">INSERT INTO newplatform.auth_login_event
+        (id,connector_id,entry_code,user_id,session_id,outcome,error_code,request_id,trace_id,duration_ms,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id,jdbcType=VARCHAR},#{row.connectorId,jdbcType=VARCHAR},#{row.entryCode,jdbcType=VARCHAR},#{row.userId,jdbcType=VARCHAR},#{row.sessionId,jdbcType=VARCHAR},#{row.outcome,jdbcType=VARCHAR},#{row.errorCode,jdbcType=VARCHAR},#{row.requestId,jdbcType=VARCHAR},#{row.traceId,jdbcType=VARCHAR},#{row.durationMs,jdbcType=BIGINT},#{row.statusCd,jdbcType=VARCHAR},#{row.version,jdbcType=BIGINT},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+  <sql id="AuthConfigEventColumns">id AS id,actor_id AS actorId,entity_type AS entityType,entity_id AS entityId,before_json AS beforeJson,after_json AS afterJson,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt</sql>
+    <insert id="insertAuthConfigEvent">INSERT INTO newplatform.auth_config_event
+        (id,actor_id,entity_type,entity_id,before_json,after_json,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.id,jdbcType=VARCHAR},#{row.actorId,jdbcType=VARCHAR},#{row.entityType,jdbcType=VARCHAR},#{row.entityId,jdbcType=VARCHAR},#{row.beforeJson,jdbcType=VARCHAR},#{row.afterJson,jdbcType=VARCHAR},#{row.statusCd,jdbcType=VARCHAR},#{row.version,jdbcType=BIGINT},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+  <sql id="ConnectorFilter">status_cd='VALID' <if test="q != null">AND STRPOS(LOWER(code || ' ' || name),LOWER(#{q}))&gt;0</if></sql>
+    <select id="connectors" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.AuthConnectorRow">SELECT
+        <include refid="AuthConnectorColumns"/>
+        FROM newplatform.auth_connector WHERE
+        <include refid="ConnectorFilter"/>
+        ORDER BY created_at,id LIMIT #{page.pageSize} OFFSET #{page.offset}
+    </select>
+    <select id="countConnectors" resultType="long">SELECT COUNT(*) FROM newplatform.auth_connector WHERE
+        <include refid="ConnectorFilter"/>
+    </select>
+  <sql id="EntryFilter">status_cd='VALID' <if test="connectorId != null">AND connector_id=#{connectorId}</if></sql>
+    <select id="entries" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.AuthEntryRow">SELECT
+        <include refid="AuthEntryColumns"/>
+        FROM newplatform.auth_entry WHERE
+        <include refid="EntryFilter"/>
+        ORDER BY created_at,id LIMIT #{page.pageSize} OFFSET #{page.offset}
+    </select>
+    <select id="countEntries" resultType="long">SELECT COUNT(*) FROM newplatform.auth_entry WHERE
+        <include refid="EntryFilter"/>
+    </select>
+    <select id="identity" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.ExternalIdentityRow">
+        SELECT
+        <include refid="ExternalIdentityColumns"/>
+        FROM newplatform.auth_external_identity WHERE connector_id=#{connectorId} AND external_subject_id=#{subjectId}
+    </select>
+    <select id="organization" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.ExternalOrgRow">SELECT
+        <include refid="ExternalOrgColumns"/>
+        FROM newplatform.auth_external_org WHERE connector_id=#{connectorId} AND external_org_id=#{orgId}
+    </select>
+    <select id="rootBindings" resultType="long">SELECT COUNT(*) FROM newplatform.auth_connector WHERE
+        root_org_id=#{rootId} AND id!=#{excludeId} AND enabled AND status_cd='VALID'
+    </select>
+    <select id="rootOrganization" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.ExternalOrgRow">
+        SELECT
+        <include refid="ExternalOrgColumns"/>
+        FROM newplatform.auth_external_org WHERE connector_id=#{connectorId} AND platform_org_id=#{rootId}
+    </select>
+    <select id="organizationMappings" resultType="long">SELECT COUNT(*) FROM newplatform.auth_external_org WHERE
+        connector_id=#{connectorId}
+    </select>
+    <insert id="claimTicket">INSERT INTO newplatform.auth_ticket_use (connector_id,ticket_digest,expires_at) SELECT
+        #{connectorId},#{digest},#{expiresAt,jdbcType=TIMESTAMP} WHERE NOT EXISTS (SELECT 1 FROM
+        newplatform.auth_ticket_use WHERE connector_id=#{connectorId} AND ticket_digest=#{digest})
+    </insert>
+  <sql id="LoginFilter">TRUE <if test="connectorId != null">AND connector_id=#{connectorId}</if><if test="outcome != null">AND outcome=#{outcome}</if></sql>
+    <select id="loginEvents" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.AuthLoginEventRow">
+        SELECT<include refid="AuthLoginEventColumns"/>,(SELECT display_name FROM newplatform.iam_user WHERE
+        id=auth_login_event.user_id) AS userDisplayName,(SELECT name FROM newplatform.auth_connector WHERE
+        id=auth_login_event.connector_id) AS connectorName FROM newplatform.auth_login_event WHERE
+        <include refid="LoginFilter"/>
+        ORDER BY created_at DESC,id LIMIT #{page.pageSize} OFFSET #{page.offset}
+    </select>
+    <select id="countLoginEvents" resultType="long">SELECT COUNT(*) FROM newplatform.auth_login_event WHERE
+        <include refid="LoginFilter"/>
+    </select>
+    <select id="configEvents" resultType="com.shenzhenenergy.newplatform.persistence.externalauth.AuthConfigEventRow">
+        SELECT
+        <include refid="AuthConfigEventColumns"/>
+        FROM newplatform.auth_config_event ORDER BY created_at DESC,id LIMIT #{page.pageSize} OFFSET #{page.offset}
+    </select>
+    <select id="countConfigEvents" resultType="long">SELECT COUNT(*) FROM newplatform.auth_config_event</select>
+</mapper>

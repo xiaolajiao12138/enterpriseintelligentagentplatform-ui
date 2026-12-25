@@ -1,0 +1,31 @@
+/runtime/
+.cache/
+web/node_modules/
+web/dist/
+web/dist.zip
+server/target/
+.env
+*.local.yml
+.DS_Store
+*.env
+**/__pycache__/
+**/*.class
+# 第三方源码与编译中间产物保留在本机作证据，不混入平台源码交付。
+evidence/technology/agentscope-api/*
+!evidence/technology/agentscope-api/技术基线核验.md
+evidence/technology/pg924/*.tar.*
+evidence/acceptance/**/support-classes/
+evidence/acceptance/**/classes/
+evidence/acceptance/**/preferences/
+/.agents/skills/*
+!/.agents/skills/enterprise-agent-external-auth/
+/evidence/
+
+# 本地备份与 IDE 工程配置不纳入远端仓库。
+/backups/
+/.idea/
+
+# Exclude machine-specific deployment files and local verification exports.
+/config/application-local.yml
+/config/application-prod.yml
+/undefined/

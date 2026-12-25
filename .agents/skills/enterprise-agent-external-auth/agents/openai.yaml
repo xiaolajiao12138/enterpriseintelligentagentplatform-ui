@@ -1,0 +1,4 @@
+interface:
+  display_name: "企业平台外部认证接入"
+  short_description: "按业务标识新增认证适配器并对接平台用户、顶级组织和独立会话"
+  default_prompt: "使用 $enterprise-agent-external-auth 为企业智能体平台对接一个业务系统的外部票据认证。"

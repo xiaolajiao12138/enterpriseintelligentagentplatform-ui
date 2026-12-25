@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.shared.TransactionMapper">
+  <!-- 等待锁之后清空会话缓存，重新读取最新已提交状态。 -->
+  <select id="lock" resultType="java.lang.String" flushCache="true" useCache="false">SELECT pg_advisory_xact_lock(#{lockKey})</select>
+  <select id="currentSchema" resultType="java.lang.String">SELECT current_schema()</select>
+</mapper>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.access.BundleMenuMapper">
+  <select id="forBundles" resultType="com.shenzhenenergy.newplatform.persistence.access.BundleMenuRow">
+    SELECT bundle_id AS bundleId,menu_id AS menuId,ordinal,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt
+      FROM newplatform.auth_bundle_menu WHERE status_cd='VALID'
+    <choose><when test="bundleIds != null and !bundleIds.isEmpty()">AND bundle_id IN <foreach collection="bundleIds" item="id" open="(" separator="," close=")">#{id}</foreach></when><otherwise>AND FALSE</otherwise></choose>
+    ORDER BY bundle_id,ordinal,menu_id
+  </select>
+    <update id="clear">UPDATE newplatform.auth_bundle_menu SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=#{at} WHERE bundle_id=#{bundleId} AND status_cd='VALID'
+    </update>
+    <update id="restore">UPDATE newplatform.auth_bundle_menu SET
+        ordinal=#{row.ordinal},status_cd='VALID',row_version=row_version+1,updated_at=#{row.updatedAt} WHERE
+        bundle_id=#{row.bundleId} AND menu_id=#{row.menuId}
+    </update>
+    <insert id="insert">INSERT INTO newplatform.auth_bundle_menu
+        (bundle_id,menu_id,ordinal,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.bundleId},#{row.menuId},#{row.ordinal},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+  <!-- 复用既有主体匹配，个人与组织授权取并集；菜单不参与功能资源动作计算。 -->
+  <select id="effectiveMenuIds" resultType="java.lang.String">
+    <include refid="com.shenzhenenergy.newplatform.persistence.access.AccessMapper.OrgTree"/>
+    SELECT DISTINCT m.menu_id FROM (<include refid="com.shenzhenenergy.newplatform.persistence.access.AccessMapper.EffectiveBundleActions"/>) g
+      JOIN newplatform.auth_bundle_menu m ON m.bundle_id=g.bundle_id AND m.status_cd='VALID'
+    WHERE <include refid="com.shenzhenenergy.newplatform.persistence.access.AccessMapper.SubjectMatch"/>
+    ORDER BY m.menu_id
+  </select>
+</mapper>

@@ -1,0 +1,27 @@
+-- 文件外键和业务查询索引；所有领域表创建后执行，不使用物理级联删除。
+ALTER TABLE file_object ADD CONSTRAINT file_object_owner_fk FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE file_object ADD CONSTRAINT file_object_run_fk FOREIGN KEY(run_id) REFERENCES runtime_run(id);
+ALTER TABLE file_object ADD CONSTRAINT file_object_owner_id_uk UNIQUE(owner_principal_id,id);
+ALTER TABLE file_object ADD CONSTRAINT file_object_execution_ck CHECK(run_id IS NULL OR execution_ref IS NULL);
+ALTER TABLE file_write_job ADD CONSTRAINT file_write_job_owner_fk FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE file_write_job ADD CONSTRAINT file_write_job_run_fk FOREIGN KEY(run_id) REFERENCES runtime_run(id);
+ALTER TABLE file_write_job ADD CONSTRAINT file_write_job_file_fk FOREIGN KEY(owner_principal_id,file_id) REFERENCES file_object(owner_principal_id,id);
+ALTER TABLE file_write_job ADD CONSTRAINT file_write_job_target_ck CHECK(file_id IS NULL OR file_id=target_file_id);
+ALTER TABLE file_write_job ADD CONSTRAINT file_write_job_execution_ck CHECK(run_id IS NULL OR execution_ref IS NULL);
+ALTER TABLE file_folder ADD CONSTRAINT file_folder_owner_fk FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE file_folder ADD CONSTRAINT file_folder_owner_id_uk UNIQUE(owner_principal_id,id);
+ALTER TABLE file_folder ADD CONSTRAINT file_folder_parent_fk FOREIGN KEY(owner_principal_id,parent_folder_id) REFERENCES file_folder(owner_principal_id,id);
+ALTER TABLE file_personal_entry ADD CONSTRAINT file_personal_entry_owner_fk FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE file_personal_entry ADD CONSTRAINT file_personal_entry_file_fk FOREIGN KEY(owner_principal_id,file_id) REFERENCES file_object(owner_principal_id,id);
+ALTER TABLE file_personal_entry ADD CONSTRAINT file_personal_entry_folder_fk FOREIGN KEY(owner_principal_id,folder_id) REFERENCES file_folder(owner_principal_id,id);
+CREATE UNIQUE INDEX file_folder_root_name_uk ON file_folder(owner_principal_id,name) WHERE parent_folder_id IS NULL AND status_cd='VALID';
+CREATE UNIQUE INDEX file_folder_child_name_uk ON file_folder(owner_principal_id,parent_folder_id,name) WHERE parent_folder_id IS NOT NULL AND status_cd='VALID';
+CREATE INDEX file_object_owner_idx ON file_object(owner_principal_id,status_cd,created_at,id);
+CREATE INDEX file_object_run_idx ON file_object(run_id);
+CREATE INDEX file_write_job_pending_idx ON file_write_job(job_status,created_at,id) WHERE status_cd='VALID';
+CREATE INDEX file_write_job_owner_idx ON file_write_job(owner_principal_id,job_status,created_at,id);
+CREATE INDEX file_write_job_file_idx ON file_write_job(file_id);
+CREATE INDEX file_write_job_run_idx ON file_write_job(run_id);
+CREATE INDEX file_folder_tree_idx ON file_folder(owner_principal_id,parent_folder_id,status_cd,id);
+CREATE INDEX file_personal_entry_folder_idx ON file_personal_entry(owner_principal_id,folder_id,status_cd,file_id);
+CREATE INDEX file_personal_entry_file_idx ON file_personal_entry(file_id);

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.ToolDefinitionMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$ToolDefinition">
+    <result column="revision_id" property="revisionId" />
+    <result column="tool_kind" property="toolKind" />
+    <result column="url" property="url" />
+    <result column="http_method" property="httpMethod" />
+    <result column="credential_ref" property="credentialRef" />
+    <result column="timeout_seconds" property="timeoutSeconds" />
+    <result column="read_only" property="readOnly" />
+    <result column="script_resource_id" property="scriptResourceId" />
+    <result column="http_request_resource_id" property="httpRequestResourceId" />
+    <result column="java_tool_name" property="javaToolName" />
+    <result column="headers" property="headers" />
+    <result column="input_schema" property="inputSchema" />
+    <result column="output_schema" property="outputSchema" />
+    <result column="output_mapping" property="outputMapping" />
+    <result column="arguments_schema" property="argumentsSchema" />
+    <result column="identity_mapping" property="identityMapping" />
+    <result column="parameter_mapping" property="parameterMapping" />
+    <result column="body" property="body" />
+    <result column="credential_prefix" property="credentialPrefix" />
+      <result column="policy_type" property="policyType"/>
+    <result column="configured_fields" property="configuredFields" />
+    <result column="blank_references" property="blankReferences" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        revision_id,tool_kind,url,http_method,credential_ref,timeout_seconds,read_only,script_resource_id,http_request_resource_id,java_tool_name,headers,input_schema,output_schema,output_mapping,arguments_schema,identity_mapping,parameter_mapping,"body",credential_prefix,policy_type,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.tool_definition WHERE revision_id=#{revisionId}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.tool_definition
+        (revision_id,tool_kind,url,http_method,credential_ref,timeout_seconds,read_only,script_resource_id,http_request_resource_id,java_tool_name,headers,input_schema,output_schema,output_mapping,arguments_schema,identity_mapping,parameter_mapping,"body",credential_prefix,policy_type,configured_fields,blank_references,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.revisionId},#{row.toolKind},#{row.url},#{row.httpMethod},#{row.credentialRef},#{row.timeoutSeconds},#{row.readOnly},#{row.scriptResourceId},#{row.httpRequestResourceId},#{row.javaToolName},#{row.headers},#{row.inputSchema},#{row.outputSchema},#{row.outputMapping},#{row.argumentsSchema},#{row.identityMapping},#{row.parameterMapping},#{row.body},#{row.credentialPrefix},#{row.policyType},#{row.configuredFields},#{row.blankReferences},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.tool_definition SET
+        tool_kind=#{row.toolKind},url=#{row.url},http_method=#{row.httpMethod},credential_ref=#{row.credentialRef},timeout_seconds=#{row.timeoutSeconds},read_only=#{row.readOnly},script_resource_id=#{row.scriptResourceId},http_request_resource_id=#{row.httpRequestResourceId},java_tool_name=#{row.javaToolName},headers=#{row.headers},input_schema=#{row.inputSchema},output_schema=#{row.outputSchema},output_mapping=#{row.outputMapping},arguments_schema=#{row.argumentsSchema},identity_mapping=#{row.identityMapping},parameter_mapping=#{row.parameterMapping},"body"=#{row.body},credential_prefix=#{row.credentialPrefix},policy_type=#{row.policyType},configured_fields=#{row.configuredFields},blank_references=#{row.blankReferences},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND row_version=#{expectedVersion}
+    </update>
+    <select id="findForRevisions" resultMap="row">SELECT
+        revision_id,tool_kind,url,http_method,credential_ref,timeout_seconds,read_only,script_resource_id,http_request_resource_id,java_tool_name,headers,input_schema,output_schema,output_mapping,arguments_schema,identity_mapping,parameter_mapping,"body",credential_prefix,policy_type,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.tool_definition WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+</mapper>

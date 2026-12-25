@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.RevisionTagMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$RevisionTag">
+    <result column="revision_id" property="revisionId" />
+    <result column="tag" property="tag" />
+    <result column="ordinal" property="ordinal" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT revision_id,tag,ordinal,status_cd,row_version,created_at,updated_at FROM
+        newplatform.asset_revision_tag WHERE revision_id=#{revisionId} AND tag=#{tag}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.asset_revision_tag
+        (revision_id,tag,ordinal,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.revisionId},#{row.tag},#{row.ordinal},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.asset_revision_tag SET
+        ordinal=#{row.ordinal},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND tag=#{row.tag} AND row_version=#{expectedVersion}
+    </update>
+    <select id="list" resultMap="row">SELECT revision_id,tag,ordinal,status_cd,row_version,created_at,updated_at FROM
+        newplatform.asset_revision_tag WHERE revision_id=#{parentId} AND status_cd='VALID' ORDER BY ordinal
+    </select>
+    <select id="deleted" resultMap="row">SELECT revision_id,tag,ordinal,status_cd,row_version,created_at,updated_at FROM
+        newplatform.asset_revision_tag WHERE revision_id=#{parentId} AND status_cd='DELETED' ORDER BY ordinal
+    </select>
+    <update id="retire">UPDATE newplatform.asset_revision_tag SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE revision_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <select id="listForRevisions" resultMap="row">SELECT
+        revision_id,tag,ordinal,status_cd,row_version,created_at,updated_at FROM newplatform.asset_revision_tag WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+        AND status_cd='VALID' ORDER BY revision_id,ordinal
+    </select>
+</mapper>

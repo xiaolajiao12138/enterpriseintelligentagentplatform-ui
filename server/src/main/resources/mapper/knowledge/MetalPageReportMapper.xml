@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.knowledge.migration.MetalPageReportMapper">
+    <resultMap id="Report" type="com.shenzhenenergy.newplatform.persistence.knowledge.migration.MetalPageReportRow">
+        <id property="documentId" column="document_id"/>
+        <id property="sourceVersion" column="source_version"/>
+        <id property="pageNumber" column="page_number"/>
+        <id property="visionModelId" column="vision_model_id"/>
+        <id property="modelVersion" column="model_version"/>
+        <id property="promptHash" column="prompt_hash"/>
+        <result property="resourceId" column="knowledge_resource_id"/>
+        <result property="fileId" column="file_id"/>
+        <result property="sourceHash" column="source_hash"/>
+        <result property="originalFilename" column="original_filename"/>
+        <result property="pageCount" column="page_count"/>
+        <result property="providerModel" column="provider_model"/>
+        <result property="pipelineVersion" column="pipeline_version"/>
+        <result property="promptVersion" column="prompt_version"/>
+        <result property="overviewMaxEdge" column="overview_max_edge"/>
+        <result property="regionDpi" column="region_dpi"/>
+        <result property="regionMaxEdge" column="region_max_edge"/>
+        <result property="overlapRatio" column="overlap_ratio"/>
+        <result property="imagesPerRequest" column="images_per_request"/>
+        <result property="directText" column="direct_text"/>
+        <result property="reportMarkdown" column="report_markdown"/>
+        <result property="reportHash" column="report_hash"/>
+        <result property="validationStatus" column="validation_status"/>
+        <result property="manifestJson" column="manifest_json"/>
+    </resultMap>
+    <select id="find" resultMap="Report">
+        SELECT document_id,source_version,page_number,vision_model_id,model_version,prompt_hash,knowledge_resource_id,
+        file_id,source_hash,original_filename,page_count,provider_model,pipeline_version,prompt_version,
+        overview_max_edge,region_dpi,region_max_edge,overlap_ratio,images_per_request,direct_text,
+        report_markdown,report_hash,validation_status,manifest_json FROM newplatform.kb_metal_page_report
+        WHERE document_id=#{documentId} AND source_version=#{sourceVersion} AND page_number=#{pageNumber}
+        AND vision_model_id=#{visionModelId} AND model_version=#{modelVersion} AND prompt_hash=#{promptHash}
+    </select>
+    <insert id="insert">
+        INSERT INTO newplatform.kb_metal_page_report
+        (document_id,source_version,page_number,vision_model_id,model_version,prompt_hash,knowledge_resource_id,
+        file_id,source_hash,original_filename,page_count,provider_model,pipeline_version,prompt_version,
+        overview_max_edge,region_dpi,region_max_edge,overlap_ratio,images_per_request,direct_text,
+        report_markdown,report_hash,validation_status,manifest_json)
+        VALUES
+        (#{documentId},#{sourceVersion},#{pageNumber},#{visionModelId},#{modelVersion},#{promptHash},#{resourceId},
+        #{fileId},#{sourceHash},#{originalFilename},#{pageCount},#{providerModel},#{pipelineVersion},#{promptVersion},
+        #{overviewMaxEdge},#{regionDpi},#{regionMaxEdge},#{overlapRatio},#{imagesPerRequest},#{directText},
+        #{reportMarkdown},#{reportHash},#{validationStatus},#{manifestJson})
+    </insert>
+    <update id="replaceInvalid">
+        UPDATE newplatform.kb_metal_page_report SET original_filename=#{originalFilename},page_count=#{pageCount},
+        provider_model=#{providerModel},pipeline_version=#{pipelineVersion},prompt_version=#{promptVersion},
+        overview_max_edge=#{overviewMaxEdge},region_dpi=#{regionDpi},region_max_edge=#{regionMaxEdge},
+        overlap_ratio=#{overlapRatio},images_per_request=#{imagesPerRequest},direct_text=#{directText},
+        report_markdown=#{reportMarkdown},report_hash=#{reportHash},validation_status=#{validationStatus},manifest_json=#{manifestJson}
+        WHERE document_id=#{documentId} AND source_version=#{sourceVersion} AND page_number=#{pageNumber}
+        AND vision_model_id=#{visionModelId} AND model_version=#{modelVersion} AND prompt_hash=#{promptHash}
+        AND knowledge_resource_id=#{resourceId} AND file_id=#{fileId} AND source_hash=#{sourceHash}
+        AND validation_status='INVALID_OUTPUT'
+    </update>
+</mapper>

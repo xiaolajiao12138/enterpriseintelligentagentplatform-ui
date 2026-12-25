@@ -1,0 +1,362 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.access.AccessMapper">
+    <select id="ownedResourceTypes" resultType="string">SELECT DISTINCT resource_type FROM newplatform.asset_resource
+        WHERE status_cd='VALID' AND owner_principal_id=#{userId}
+    </select>
+  <sql id="ResourceBundleColumns">id, name, description, created_by AS createdBy, business_updated_at AS businessUpdatedAt, status_cd AS statusCd, row_version AS version, created_at AS createdAt, updated_at AS updatedAt</sql>
+    <select id="findResourceBundle" resultType="com.shenzhenenergy.newplatform.persistence.access.ResourceBundleRow">
+        SELECT
+        <include refid="ResourceBundleColumns"/>
+        FROM newplatform.auth_resource_bundle WHERE id=#{id}
+    </select>
+    <select id="listResourceBundles" resultType="com.shenzhenenergy.newplatform.persistence.access.ResourceBundleRow">
+        SELECT
+        <include refid="ResourceBundleColumns"/>
+        FROM newplatform.auth_resource_bundle WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertResourceBundle">INSERT INTO newplatform.auth_resource_bundle
+        (id,name,description,created_by,business_updated_at,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.id},#{row.name,jdbcType=VARCHAR},#{row.description,jdbcType=VARCHAR},#{row.createdBy,jdbcType=VARCHAR},#{row.businessUpdatedAt,jdbcType=TIMESTAMP},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateResourceBundle">UPDATE newplatform.auth_resource_bundle SET
+        name=#{row.name,jdbcType=VARCHAR},description=#{row.description,jdbcType=VARCHAR},created_by=#{row.createdBy,jdbcType=VARCHAR},business_updated_at=#{row.businessUpdatedAt,jdbcType=TIMESTAMP},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteResourceBundle">UPDATE newplatform.auth_resource_bundle SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="BundleGrantColumns">id, bundle_id AS bundleId, subject_type AS subjectType, subject_user_id AS subjectUserId, subject_org_id AS subjectOrgId, org_scope AS orgScope, granted_by AS grantedBy, granted_at AS grantedAt, status_cd AS statusCd, row_version AS version, created_at AS createdAt, updated_at AS updatedAt</sql>
+    <select id="findBundleGrant" resultType="com.shenzhenenergy.newplatform.persistence.access.BundleGrantRow">SELECT
+        <include refid="BundleGrantColumns"/>
+        FROM newplatform.auth_bundle_grant WHERE id=#{id}
+    </select>
+    <select id="listBundleGrants" resultType="com.shenzhenenergy.newplatform.persistence.access.BundleGrantRow">SELECT
+        <include refid="BundleGrantColumns"/>
+        FROM newplatform.auth_bundle_grant WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertBundleGrant">INSERT INTO newplatform.auth_bundle_grant
+        (id,bundle_id,subject_type,subject_user_id,subject_org_id,org_scope,granted_by,granted_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.bundleId,jdbcType=VARCHAR},#{row.subjectType,jdbcType=VARCHAR},#{row.subjectUserId,jdbcType=VARCHAR},#{row.subjectOrgId,jdbcType=VARCHAR},#{row.orgScope,jdbcType=VARCHAR},#{row.grantedBy,jdbcType=VARCHAR},#{row.grantedAt,jdbcType=TIMESTAMP},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateBundleGrant">UPDATE newplatform.auth_bundle_grant SET
+        bundle_id=#{row.bundleId,jdbcType=VARCHAR},subject_type=#{row.subjectType,jdbcType=VARCHAR},subject_user_id=#{row.subjectUserId,jdbcType=VARCHAR},subject_org_id=#{row.subjectOrgId,jdbcType=VARCHAR},org_scope=#{row.orgScope,jdbcType=VARCHAR},granted_by=#{row.grantedBy,jdbcType=VARCHAR},granted_at=#{row.grantedAt,jdbcType=TIMESTAMP},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteBundleGrant">UPDATE newplatform.auth_bundle_grant SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="FavoriteColumns">id, principal_id AS principalId, resource_id AS resourceId, enabled, status_cd AS statusCd, row_version AS version, created_at AS createdAt, updated_at AS updatedAt</sql>
+    <select id="findFavorite" resultType="com.shenzhenenergy.newplatform.persistence.access.FavoriteRow">SELECT
+        <include refid="FavoriteColumns"/>
+        FROM newplatform.asset_favorite WHERE id=#{id}
+    </select>
+    <select id="listFavorites" resultType="com.shenzhenenergy.newplatform.persistence.access.FavoriteRow">SELECT
+        <include refid="FavoriteColumns"/>
+        FROM newplatform.asset_favorite WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertFavorite">INSERT INTO newplatform.asset_favorite
+        (id,principal_id,resource_id,enabled,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.id},#{row.principalId,jdbcType=VARCHAR},#{row.resourceId,jdbcType=VARCHAR},#{row.enabled},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateFavorite">UPDATE newplatform.asset_favorite SET
+        principal_id=#{row.principalId,jdbcType=VARCHAR},resource_id=#{row.resourceId,jdbcType=VARCHAR},enabled=#{row.enabled},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteFavorite">UPDATE newplatform.asset_favorite SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <select id="listBundleItems" resultType="com.shenzhenenergy.newplatform.persistence.access.BundleItemRow">SELECT
+        bundle_id AS bundleId,resource_id AS resourceId,ordinal,snapshot_member AS snapshotMember,status_cd AS
+        statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt FROM
+        newplatform.auth_bundle_item WHERE bundle_id=#{id} AND status_cd='VALID' ORDER BY ordinal,resource_id
+    </select>
+    <select id="activeBundleResourceIds" resultType="string">
+        SELECT i.resource_id FROM newplatform.auth_bundle_item i JOIN newplatform.asset_resource r ON r.id=i.resource_id
+        AND r.status_cd='VALID'
+        WHERE i.bundle_id=#{bundleId} AND i.status_cd='VALID' ORDER BY i.ordinal,i.resource_id
+    </select>
+    <select id="auditBundleResources"
+            resultType="com.shenzhenenergy.newplatform.persistence.access.BundleAuditResourceRow">
+        WITH selected_bundles AS (
+        SELECT id,name,row_version FROM newplatform.auth_resource_bundle WHERE status_cd='VALID' AND id IN
+        <foreach collection="bundleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        )
+        SELECT b.id AS "bundleId",b.name AS "bundleName",b.row_version AS "bundleVersion",'BUNDLE'::text AS
+        "memberKind",
+        NULL::text AS id,NULL::text AS type,NULL::text AS name,FALSE AS active,-1 AS ordinal
+        FROM selected_bundles b
+        UNION ALL
+        SELECT b.id,b.name,b.row_version,'RESOURCE',r.id,r.resource_type,
+        COALESCE(d.name,(SELECT history.name FROM newplatform.asset_revision history
+        WHERE history.resource_id=r.id AND history.revision_kind='DRAFT' AND history.status_cd='DELETED'
+        ORDER BY history.updated_at DESC,history.id LIMIT 1),p.name,'') AS name,
+        (r.status_cd='VALID'),i.ordinal
+        FROM selected_bundles b JOIN newplatform.auth_bundle_item i ON i.bundle_id=b.id AND i.status_cd='VALID'
+        JOIN newplatform.asset_resource r ON r.id=i.resource_id
+        LEFT JOIN newplatform.asset_revision d ON d.resource_id=r.id AND d.revision_kind='DRAFT' AND d.status_cd='VALID'
+        LEFT JOIN newplatform.asset_revision p ON p.id=r.published_revision_id
+        UNION ALL
+        SELECT b.id,b.name,b.row_version,'MENU',m.menu_id,NULL::text,NULL::text,TRUE,m.ordinal
+        FROM selected_bundles b JOIN newplatform.auth_bundle_menu m ON m.bundle_id=b.id AND m.status_cd='VALID'
+        ORDER BY "bundleId","memberKind",ordinal,id
+    </select>
+    <select id="auditBundleAudiences" resultType="map">
+        SELECT g.id,g.bundle_id AS "bundleId",g.subject_type AS "subjectType",
+        COALESCE(g.subject_user_id,g.subject_org_id) AS "subjectId",
+        COALESCE(CASE WHEN g.subject_type='USER' THEN u.display_name ELSE o.name END,'') AS "subjectName",
+        g.org_scope AS "orgScope",a.action_code AS action,'DIRECT_BUNDLE'::text AS source,
+        ''::text AS "roleId",''::text AS "roleName"
+        FROM newplatform.auth_bundle_grant g JOIN newplatform.auth_bundle_grant_action a ON a.grant_id=g.id AND
+        a.status_cd='VALID'
+        LEFT JOIN newplatform.iam_user u ON g.subject_type='USER' AND u.id=g.subject_user_id
+        AND (u.profile_synced_at IS NOT NULL OR u.profile_source='AUTH_CONNECTOR')
+        LEFT JOIN newplatform.iam_org o ON g.subject_type='ORG' AND o.id=g.subject_org_id AND o.synced_at IS NOT NULL
+        WHERE g.status_cd='VALID' AND g.bundle_id IN
+        <foreach collection="bundleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        UNION ALL
+        SELECT g.id,rb.bundle_id,g.subject_type,COALESCE(g.subject_user_id,g.subject_org_id),
+        COALESCE(CASE WHEN g.subject_type='USER' THEN u.display_name ELSE o.name END,''),g.org_scope,
+        a.action_code,'PLATFORM_ROLE',r.id,r.name
+        FROM newplatform.auth_role_assignment g JOIN newplatform.auth_role r ON r.id=g.role_id AND r.status_cd='VALID'
+        JOIN newplatform.auth_role_bundle rb ON rb.role_id=r.id AND rb.status_cd='VALID'
+        JOIN newplatform.auth_role_bundle_action a ON a.role_id=r.id AND a.bundle_id=rb.bundle_id AND
+        a.status_cd='VALID'
+        LEFT JOIN newplatform.iam_user u ON g.subject_type='USER' AND u.id=g.subject_user_id
+        AND (u.profile_synced_at IS NOT NULL OR u.profile_source='AUTH_CONNECTOR')
+        LEFT JOIN newplatform.iam_org o ON g.subject_type='ORG' AND o.id=g.subject_org_id AND o.synced_at IS NOT NULL
+        WHERE g.status_cd='VALID' AND rb.bundle_id IN
+        <foreach collection="bundleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        UNION ALL
+        SELECT k.id,kb.bundle_id,'API_KEY',k.id,COALESCE(k.name,''),'SELF','USE','API_KEY_BUNDLE','',''
+        FROM newplatform.open_api_key k JOIN newplatform.open_api_key_bundle kb ON kb.key_id=k.id AND
+        kb.status_cd='VALID'
+        WHERE k.status_cd='VALID' AND kb.bundle_id IN
+        <foreach collection="bundleIds" item="id" open="(" close=")" separator=",">#{id}</foreach>
+        ORDER BY "bundleId",source,id,action
+    </select>
+    <select id="cleanedBundleResources" resultType="map">
+        SELECT r.id,r.resource_type AS type,COALESCE(NULLIF(d.name,''),
+        (SELECT NULLIF(history.name,'') FROM newplatform.asset_revision history WHERE history.resource_id=r.id
+        AND history.revision_kind='DRAFT' AND history.status_cd='DELETED' ORDER BY history.updated_at DESC,history.id
+        LIMIT 1),
+        NULLIF(p.name,''),r.id) AS name
+        FROM newplatform.auth_bundle_item i JOIN newplatform.asset_resource r ON r.id=i.resource_id AND
+        r.status_cd='DELETED'
+        LEFT JOIN newplatform.asset_revision d ON d.resource_id=r.id AND d.revision_kind='DRAFT' AND d.status_cd='VALID'
+        LEFT JOIN newplatform.asset_revision p ON p.id=r.published_revision_id
+        WHERE i.bundle_id=#{bundleId} AND i.status_cd='VALID' ORDER BY i.ordinal,i.resource_id
+    </select>
+    <select id="hasBundleMenus" resultType="boolean">SELECT EXISTS (SELECT 1 FROM newplatform.auth_bundle_menu WHERE
+        bundle_id=#{bundleId} AND status_cd='VALID')
+    </select>
+  <!-- 仅墓碑实体的最后一次业务快照；snapshot_member排除更早删除的关系，在线查询仍过滤VALID。 -->
+    <select id="listBundleSnapshotItems" resultType="com.shenzhenenergy.newplatform.persistence.access.BundleItemRow">
+        SELECT i.bundle_id AS bundleId,i.resource_id AS resourceId,i.ordinal,i.snapshot_member AS
+        snapshotMember,i.status_cd AS statusCd,i.row_version AS version,i.created_at AS createdAt,i.updated_at AS
+        updatedAt FROM newplatform.auth_bundle_item i JOIN newplatform.auth_resource_bundle p ON p.id=i.bundle_id AND
+        p.status_cd='DELETED' WHERE i.bundle_id=#{id} AND i.snapshot_member ORDER BY i.ordinal,i.resource_id
+    </select>
+    <update id="clearBundleItems">UPDATE newplatform.auth_bundle_item SET
+        snapshot_member=FALSE,status_cd='DELETED',row_version=row_version+1,updated_at=#{at,jdbcType=TIMESTAMP} WHERE
+        bundle_id=#{id} AND status_cd='VALID'
+    </update>
+    <update id="restoreBundleItem">UPDATE newplatform.auth_bundle_item SET
+        ordinal=#{row.ordinal},snapshot_member=#{row.snapshotMember},status_cd=#{row.statusCd},row_version=row_version+1,updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE bundle_id=#{row.bundleId} AND resource_id=#{row.resourceId}
+    </update>
+    <insert id="insertBundleItem">INSERT INTO newplatform.auth_bundle_item
+        (bundle_id,resource_id,ordinal,snapshot_member,status_cd,row_version,created_at,updated_at) SELECT
+        #{row.bundleId},#{row.resourceId},#{row.ordinal},#{row.snapshotMember},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE NOT EXISTS (SELECT 1 FROM newplatform.auth_bundle_item WHERE bundle_id=#{row.bundleId} AND
+        resource_id=#{row.resourceId})
+    </insert>
+  <!-- 仅墓碑实体的最后一次业务快照；snapshot_member排除更早删除的关系，在线查询仍过滤VALID。 -->
+    <select id="listBundleGrantActions"
+            resultType="com.shenzhenenergy.newplatform.persistence.access.BundleGrantActionRow">SELECT grant_id AS
+        grantId,action_code AS actionCode,ordinal,snapshot_member AS snapshotMember,status_cd AS statusCd,row_version AS
+        version,created_at AS createdAt,updated_at AS updatedAt FROM newplatform.auth_bundle_grant_action WHERE
+        grant_id=#{id} AND status_cd='VALID' ORDER BY ordinal,action_code
+    </select>
+  <!-- 仅墓碑实体的最后一次业务快照；snapshot_member排除更早删除的关系，在线查询仍过滤VALID。 -->
+    <select id="listBundleGrantSnapshotActions"
+            resultType="com.shenzhenenergy.newplatform.persistence.access.BundleGrantActionRow">SELECT i.grant_id AS
+        grantId,i.action_code AS actionCode,i.ordinal,i.snapshot_member AS snapshotMember,i.status_cd AS
+        statusCd,i.row_version AS version,i.created_at AS createdAt,i.updated_at AS updatedAt FROM
+        newplatform.auth_bundle_grant_action i JOIN newplatform.auth_bundle_grant p ON p.id=i.grant_id AND
+        p.status_cd='DELETED' WHERE i.grant_id=#{id} AND i.snapshot_member ORDER BY i.ordinal,i.action_code
+    </select>
+    <update id="clearBundleGrantActions">UPDATE newplatform.auth_bundle_grant_action SET
+        snapshot_member=FALSE,status_cd='DELETED',row_version=row_version+1,updated_at=#{at,jdbcType=TIMESTAMP} WHERE
+        grant_id=#{id} AND status_cd='VALID'
+    </update>
+    <update id="restoreBundleGrantAction">UPDATE newplatform.auth_bundle_grant_action SET
+        ordinal=#{row.ordinal},snapshot_member=#{row.snapshotMember},status_cd=#{row.statusCd},row_version=row_version+1,updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE grant_id=#{row.grantId} AND action_code=#{row.actionCode}
+    </update>
+    <insert id="insertBundleGrantAction">INSERT INTO newplatform.auth_bundle_grant_action
+        (grant_id,action_code,ordinal,snapshot_member,status_cd,row_version,created_at,updated_at) SELECT
+        #{row.grantId},#{row.actionCode},#{row.ordinal},#{row.snapshotMember},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE NOT EXISTS (SELECT 1 FROM newplatform.auth_bundle_grant_action WHERE grant_id=#{row.grantId} AND
+        action_code=#{row.actionCode})
+    </insert>
+  <!-- 与原descendant一致：先匹配组织ID，再仅沿有效组织的父指针继续；不因墓碑引用额外收紧SELF/SUBTREE。PG9.2递归列统一TEXT/TEXT[]，避免VARCHAR长度修饰在递归合并时丢失而类型冲突，不改变存储列长度。 -->
+  <!-- 每个来源每个动作一行；角色与直接包并集，撤销只影响本来源。 -->
+  <sql id="EffectiveBundleActions">
+    SELECT g.id,g.bundle_id,g.subject_type,g.subject_user_id,g.subject_org_id,g.org_scope,g.granted_by,g.created_at,a.action_code,
+      'DIRECT_BUNDLE'::text AS source_type,''::text AS role_id,''::text AS role_name
+      FROM newplatform.auth_bundle_grant g JOIN newplatform.auth_bundle_grant_action a ON a.grant_id=g.id AND
+      a.status_cd='VALID'
+      JOIN newplatform.auth_resource_bundle b ON b.id=g.bundle_id AND b.status_cd='VALID'
+    WHERE g.status_cd='VALID'
+    UNION ALL
+    SELECT g.id,rb.bundle_id,g.subject_type,g.subject_user_id,g.subject_org_id,g.org_scope,g.granted_by,g.created_at,a.action_code,
+      'ROLE_BUNDLE'::text,r.id,r.name
+      FROM newplatform.auth_role_assignment g JOIN newplatform.auth_role r ON r.id=g.role_id AND r.enabled AND
+      r.status_cd='VALID'
+      JOIN newplatform.auth_role_bundle rb ON rb.role_id=r.id AND rb.status_cd='VALID'
+      JOIN newplatform.auth_resource_bundle b ON b.id=rb.bundle_id AND b.status_cd='VALID'
+      JOIN newplatform.auth_role_bundle_action a ON a.role_id=r.id AND a.bundle_id=b.id AND a.status_cd='VALID'
+    WHERE g.status_cd='VALID'
+  </sql>
+    <!-- 扩权复核受众包括已同步且未墓碑的存量主体；停用或目录缺席不抹去尚未撤销的授权影响。 -->
+    <sql id="TransferAudienceSubject">((g.subject_type='USER' AND EXISTS (SELECT 1 FROM newplatform.iam_user
+        subject_user WHERE
+        subject_user.id=g.subject_user_id AND (subject_user.profile_synced_at IS NOT NULL OR subject_user.profile_source='AUTH_CONNECTOR') AND
+        subject_user.status_cd='VALID')) OR (g.subject_type='ORG' AND EXISTS (SELECT 1 FROM newplatform.iam_org
+        subject_org WHERE
+        subject_org.id=g.subject_org_id AND subject_org.synced_at IS NOT NULL AND subject_org.status_cd='VALID')))
+    </sql>
+  <sql id="OrgTree">WITH RECURSIVE org_tree(id,parent_id,path) AS (
+      SELECT o.id::text,CAST(o.parent_id AS TEXT),CAST(ARRAY[o.id::text] AS TEXT[])
+    FROM (<choose><when test="orgIds != null and !orgIds.isEmpty()"><foreach collection="orgIds" item="org" separator=" UNION ALL ">SELECT CAST(#{org} AS TEXT) AS id</foreach></when><otherwise>SELECT CAST(NULL AS TEXT) AS id WHERE FALSE</otherwise></choose>) seed
+      JOIN newplatform.iam_org o ON o.id=seed.id AND o.enabled AND o.directory_present AND o.synced_at IS NOT NULL AND
+      o.status_cd='VALID'
+      UNION ALL SELECT p.id::text,CAST(p.parent_id AS TEXT),t.path || p.id::text
+      FROM org_tree t JOIN newplatform.iam_org p ON p.id=t.parent_id AND p.enabled AND p.directory_present AND
+      p.synced_at IS NOT
+      NULL AND p.status_cd='VALID'
+      WHERE t.parent_id IS NOT NULL AND NOT t.parent_id=ANY(t.path)
+  )</sql>
+    <sql id="SubjectMatch">((g.subject_type='USER' AND g.subject_user_id=#{userId} AND EXISTS (SELECT 1 FROM
+        newplatform.iam_user
+        actor_user WHERE actor_user.id=g.subject_user_id AND (actor_user.profile_synced_at IS NOT NULL OR actor_user.profile_source='AUTH_CONNECTOR') AND
+        actor_user.enabled AND actor_user.status_cd='VALID')) OR (g.subject_type='ORG' AND (
+        (g.org_scope='SELF' AND EXISTS (SELECT 1 FROM newplatform.iam_org grant_org WHERE grant_org.id=g.subject_org_id
+        AND
+        grant_org.enabled AND grant_org.directory_present AND grant_org.synced_at IS NOT NULL AND
+        grant_org.status_cd='VALID')
+        <choose>
+            <when test="orgIds != null and !orgIds.isEmpty()">AND g.subject_org_id IN
+                <foreach collection="orgIds" item="org" open="(" close=")" separator=",">#{org}</foreach>
+            </when>
+            <otherwise>AND FALSE</otherwise>
+        </choose>
+        )
+    OR (g.org_scope='SUBTREE' AND EXISTS (SELECT 1 FROM org_tree o WHERE o.id=g.subject_org_id)))))</sql>
+    <select id="bundleGrantsFor" resultType="com.shenzhenenergy.newplatform.persistence.access.BundleGrantRow">SELECT
+        <include refid="BundleGrantColumns"/>
+        FROM newplatform.auth_bundle_grant WHERE bundle_id=#{bundleId} AND status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <select id="favoritesFor" resultType="com.shenzhenenergy.newplatform.persistence.access.FavoriteRow">SELECT
+        <include refid="FavoriteColumns"/>
+        FROM newplatform.asset_favorite WHERE principal_id=#{principalId} AND status_cd='VALID' ORDER BY created_at,id
+    </select>
+  <!-- 保持单条findFavorite的合成ID语义，避免历史principal/resource组合改变收藏结果。 -->
+    <select id="favoritesByIds" resultType="com.shenzhenenergy.newplatform.persistence.access.FavoriteRow">SELECT
+        <include refid="FavoriteColumns"/>
+        FROM newplatform.asset_favorite WHERE status_cd='VALID'
+    <choose><when test="ids != null and !ids.isEmpty()">AND id IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach></when><otherwise>AND FALSE</otherwise></choose>
+  </select>
+  <!-- 仅聚合本次候选资源的授权动作，角色、创建者和停用规则仍由AccessService沿用原逻辑判断。 -->
+  <select id="grantedActionsForResources" resultType="com.shenzhenenergy.newplatform.persistence.access.ResourceActionRow"><include refid="OrgTree"/>
+    SELECT DISTINCT i.resource_id AS resourceId,g.action_code AS actionCode FROM (<include refid="EffectiveBundleActions"/>) g
+      JOIN newplatform.auth_bundle_item i ON i.bundle_id=g.bundle_id AND i.status_cd='VALID'
+    WHERE <include refid="SubjectMatch"/>
+    <choose><when test="resourceIds != null and !resourceIds.isEmpty()">AND i.resource_id IN <foreach collection="resourceIds" item="id" open="(" separator="," close=")">#{id}</foreach></when><otherwise>AND FALSE</otherwise></choose>
+  </select>
+    <select id="keyResourceIds" resultType="java.lang.String">SELECT DISTINCT i.resource_id FROM
+        newplatform.open_api_key k
+        JOIN newplatform.open_api_key_bundle kb ON kb.key_id=k.id AND kb.status_cd='VALID'
+        JOIN newplatform.auth_resource_bundle b ON b.id=kb.bundle_id AND b.status_cd='VALID'
+        JOIN newplatform.auth_bundle_item i ON i.bundle_id=b.id AND i.status_cd='VALID'
+    WHERE k.id=#{keyId} AND k.status_cd='VALID' AND k.enabled AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at>CURRENT_TIMESTAMP)
+    <choose><when test="resourceIds != null and !resourceIds.isEmpty()">AND i.resource_id IN <foreach collection="resourceIds" item="id" open="(" separator="," close=")">#{id}</foreach></when><otherwise>AND FALSE</otherwise></choose>
+  </select>
+  <select id="matchingBundleActions" resultType="map"><include refid="OrgTree"/>
+    SELECT g.id,g.bundle_id AS "bundleId",g.source_type AS "type",g.role_id AS "roleId",g.role_name AS "roleName",b.name AS "bundleName",g.subject_type AS "subjectType",COALESCE(g.subject_user_id,g.subject_org_id) AS "subjectId",g.org_scope AS "orgScope",g.action_code AS "action",g.granted_by AS "grantedBy"
+      FROM (<include refid="EffectiveBundleActions"/>) g JOIN newplatform.auth_resource_bundle b ON b.id=g.bundle_id
+      WHERE
+      <include refid="SubjectMatch"/>
+      AND EXISTS (SELECT 1 FROM newplatform.auth_bundle_item i WHERE i.bundle_id=g.bundle_id AND
+      i.resource_id=#{resourceId} AND i.status_cd='VALID')
+    <if test="action != null">AND g.action_code=#{action}</if> ORDER BY g.created_at,g.id,g.bundle_id,g.action_code
+  </select>
+  <select id="bundleAudiences" resultType="map">
+    SELECT DISTINCT g.id,g.bundle_id AS "bundleId",g.subject_type AS "subjectType",COALESCE(g.subject_user_id,g.subject_org_id) AS "subjectId",g.org_scope AS "orgScope",g.action_code AS "action",g.source_type AS "type",g.role_id AS "roleId"
+      FROM (<include refid="EffectiveBundleActions"/>) g WHERE
+      <include refid="TransferAudienceSubject"/>
+    <if test="bundleId != null">AND g.bundle_id=#{bundleId}</if>
+      <if test="resourceId != null">AND EXISTS (SELECT 1 FROM newplatform.auth_bundle_item i WHERE
+          i.bundle_id=g.bundle_id AND i.resource_id=#{resourceId} AND i.status_cd='VALID')
+      </if>
+    UNION ALL
+      SELECT k.id,kb.bundle_id,'ORG',k.owner_org_id,'SELF','USE','API_KEY_BUNDLE','' FROM newplatform.open_api_key k
+      JOIN newplatform.open_api_key_bundle kb ON kb.key_id=k.id AND kb.status_cd='VALID'
+      JOIN newplatform.auth_resource_bundle b ON b.id=kb.bundle_id AND b.status_cd='VALID'
+    WHERE k.status_cd='VALID' AND k.enabled AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR k.expires_at>CURRENT_TIMESTAMP)
+    <if test="bundleId != null">AND kb.bundle_id=#{bundleId}</if>
+      <if test="resourceId != null">AND EXISTS (SELECT 1 FROM newplatform.auth_bundle_item i WHERE
+          i.bundle_id=kb.bundle_id AND i.resource_id=#{resourceId} AND i.status_cd='VALID')
+      </if>
+  </select>
+    <select id="keyBundleIdsForResource" resultType="java.lang.String">SELECT b.id FROM newplatform.open_api_key k JOIN
+        newplatform.open_api_key_bundle kb ON kb.key_id=k.id AND kb.status_cd='VALID' JOIN
+        newplatform.auth_resource_bundle b ON b.id=kb.bundle_id AND b.status_cd='VALID' JOIN
+        newplatform.auth_bundle_item i ON i.bundle_id=b.id AND i.status_cd='VALID' WHERE k.id=#{keyId} AND
+        k.status_cd='VALID' AND k.enabled AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR
+        k.expires_at>CURRENT_TIMESTAMP) AND i.resource_id=#{resourceId} ORDER BY kb.ordinal,b.id
+    </select>
+  <select id="accessibleResourceIds" resultType="java.lang.String"><include refid="OrgTree"/>
+      SELECT r.id FROM newplatform.asset_resource r WHERE r.status_cd='VALID'
+    <if test="action == 'USE'">AND r.lifecycle_status != 'DISABLED'</if>
+    <choose><when test="keyId != null and keyId != ''">AND #{action}='USE' AND r.published_version&gt;0 AND EXISTS (
+        SELECT 1 FROM newplatform.open_api_key k JOIN newplatform.open_api_key_bundle kb ON kb.key_id=k.id AND
+        kb.status_cd='VALID' JOIN newplatform.auth_resource_bundle b ON b.id=kb.bundle_id AND b.status_cd='VALID' JOIN
+        newplatform.auth_bundle_item i ON i.bundle_id=b.id AND i.status_cd='VALID' WHERE k.id=#{keyId} AND
+        k.status_cd='VALID' AND k.enabled AND k.revoked_at IS NULL AND (k.expires_at IS NULL OR
+        k.expires_at>CURRENT_TIMESTAMP) AND i.resource_id=r.id
+    )</when><otherwise>
+      AND (#{admin} OR r.owner_principal_id=#{userId} OR EXISTS (
+        SELECT 1 FROM (<include refid="EffectiveBundleActions"/>) g
+        JOIN newplatform.auth_bundle_item i ON i.bundle_id=g.bundle_id AND i.status_cd='VALID'
+        WHERE i.resource_id=r.id AND g.action_code=#{action} AND <include refid="SubjectMatch"/>
+      ))
+    </otherwise></choose> ORDER BY r.created_at,r.id
+  </select>
+    <!-- 单组织祖先查询仅沿当前有效部门递归，保持PG9.2兼容的TEXT列类型。 -->
+  <select id="isDescendant" resultType="boolean">WITH RECURSIVE ancestors(id,parent_id,path) AS (
+      SELECT o.id::text,CAST(o.parent_id AS TEXT),CAST(ARRAY[o.id::text] AS TEXT[])
+      FROM (SELECT CAST(#{orgId} AS TEXT) AS id) seed JOIN newplatform.iam_org o ON o.id=seed.id AND o.enabled AND
+      o.directory_present AND o.synced_at IS NOT NULL AND o.status_cd='VALID'
+      UNION ALL SELECT p.id::text,CAST(p.parent_id AS TEXT),a.path || p.id::text
+      FROM ancestors a JOIN newplatform.iam_org p ON p.id=a.parent_id AND p.enabled AND p.directory_present AND
+      p.synced_at IS NOT
+      NULL AND p.status_cd='VALID' WHERE a.parent_id IS NOT NULL AND NOT a.parent_id=ANY(a.path)
+  ) SELECT EXISTS (SELECT 1 FROM ancestors WHERE id=#{ancestorId})</select>
+    <!-- 已删除成员不阻止接管有效内容；真正无内容的包仍仅由管理员或创建者维护。 -->
+    <sql id="BundleNeedsCleanup">(NOT EXISTS (SELECT 1 FROM newplatform.auth_bundle_item i JOIN
+        newplatform.asset_resource r ON
+        r.id=i.resource_id AND r.status_cd='VALID' WHERE i.bundle_id=b.id AND i.status_cd='VALID') AND NOT EXISTS
+        (SELECT 1 FROM newplatform.auth_bundle_menu m WHERE m.bundle_id=b.id AND m.status_cd='VALID'))
+    </sql>
+    <select id="manageableBundles" resultType="com.shenzhenenergy.newplatform.persistence.access.ResourceBundleRow">
+        SELECT b.*,b.row_version AS version FROM newplatform.auth_resource_bundle b WHERE b.status_cd='VALID'
+    AND ((<include refid="BundleNeedsCleanup"/> AND (#{admin} OR b.created_by=#{userId})) OR (NOT <include refid="BundleNeedsCleanup"/> AND (#{admin} OR #{allocator})))
+        AND NOT EXISTS (SELECT 1 FROM newplatform.auth_bundle_item i JOIN newplatform.asset_resource r ON
+        r.id=i.resource_id AND r.status_cd='VALID' WHERE i.bundle_id=b.id AND i.status_cd='VALID'
+      <choose><when test="resourceIds != null and !resourceIds.isEmpty()">AND r.id NOT IN <foreach collection="resourceIds" item="resourceId" open="(" separator="," close=")">#{resourceId}</foreach></when><otherwise>AND TRUE</otherwise></choose>)
+    ORDER BY b.created_at,b.id
+  </select>
+</mapper>

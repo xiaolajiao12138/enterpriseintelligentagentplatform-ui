@@ -1,0 +1,3 @@
+-- 能力绑定与列表体验升级：本轮无数据库结构变更，无需执行迁移。
+-- 分页沿用 newplatform schema 内各功能所属表，SQL 位于 server/src/main/resources/mapper/。
+-- 真实接口已在 PostgreSQL 9.2.4 执行；未更改或迁移旧平台 schema。

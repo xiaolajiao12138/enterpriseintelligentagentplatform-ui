@@ -1,0 +1,702 @@
+[
+  {
+    "key": [
+      "agent_news_article",
+      "ck_agent_news_article_content_type"
+    ],
+    "source": [
+      "agent_news_article",
+      "ck_agent_news_article_content_type",
+      "c",
+      true,
+      "CHECK (content_type::text = ANY (ARRAY['ARTICLE_BODY'::character varying, 'SEARCH_SNIPPET'::character varying]::text[]))",
+      null,
+      null,
+      "{22}",
+      null
+    ],
+    "cloud": [
+      "agent_news_article",
+      "ck_agent_news_article_content_type",
+      "c",
+      true,
+      "CHECK (content_type::text = ANY (ARRAY['ARTICLE_BODY'::character varying::text, 'SEARCH_SNIPPET'::character varying::text]))",
+      null,
+      null,
+      "{22}",
+      null
+    ],
+    "normalizedSource": [
+      "agent_news_article",
+      "ck_agent_news_article_content_type",
+      "c",
+      true,
+      "CHECK (content_type::text = ANY (ARRAY['ARTICLE_BODY'::text, 'SEARCH_SNIPPET'::text]))",
+      null,
+      null,
+      "{22}",
+      null
+    ],
+    "normalizedCloud": [
+      "agent_news_article",
+      "ck_agent_news_article_content_type",
+      "c",
+      true,
+      "CHECK (content_type::text = ANY (ARRAY['ARTICLE_BODY'::text::text, 'SEARCH_SNIPPET'::text::text]))",
+      null,
+      null,
+      "{22}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "agent_news_article",
+      "ck_agent_news_article_search_mode"
+    ],
+    "source": [
+      "agent_news_article",
+      "ck_agent_news_article_search_mode",
+      "c",
+      true,
+      "CHECK (acquisition_mode::text = ANY (ARRAY['PAGE'::character varying, 'SEARCH'::character varying]::text[]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    "cloud": [
+      "agent_news_article",
+      "ck_agent_news_article_search_mode",
+      "c",
+      true,
+      "CHECK (acquisition_mode::text = ANY (ARRAY['PAGE'::character varying::text, 'SEARCH'::character varying::text]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    "normalizedSource": [
+      "agent_news_article",
+      "ck_agent_news_article_search_mode",
+      "c",
+      true,
+      "CHECK (acquisition_mode::text = ANY (ARRAY['PAGE'::text, 'SEARCH'::text]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    "normalizedCloud": [
+      "agent_news_article",
+      "ck_agent_news_article_search_mode",
+      "c",
+      true,
+      "CHECK (acquisition_mode::text = ANY (ARRAY['PAGE'::text::text, 'SEARCH'::text::text]))",
+      null,
+      null,
+      "{19}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "agent_news_article",
+      "ck_agent_news_article_status_cd"
+    ],
+    "source": [
+      "agent_news_article",
+      "ck_agent_news_article_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{18}",
+      null
+    ],
+    "cloud": [
+      "agent_news_article",
+      "ck_agent_news_article_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{18}",
+      null
+    ],
+    "normalizedSource": [
+      "agent_news_article",
+      "ck_agent_news_article_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{18}",
+      null
+    ],
+    "normalizedCloud": [
+      "agent_news_article",
+      "ck_agent_news_article_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{18}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status"
+    ],
+    "source": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::character varying, 'PARTIAL'::character varying, 'NO_DATA'::character varying, 'FAILED'::character varying]::text[]))",
+      null,
+      null,
+      "{12}",
+      null
+    ],
+    "cloud": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::character varying::text, 'PARTIAL'::character varying::text, 'NO_DATA'::character varying::text, 'FAILED'::character varying::text]))",
+      null,
+      null,
+      "{12}",
+      null
+    ],
+    "normalizedSource": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::text, 'PARTIAL'::text, 'NO_DATA'::text, 'FAILED'::text]))",
+      null,
+      null,
+      "{12}",
+      null
+    ],
+    "normalizedCloud": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::text::text, 'PARTIAL'::text::text, 'NO_DATA'::text::text, 'FAILED'::text::text]))",
+      null,
+      null,
+      "{12}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status_cd"
+    ],
+    "source": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{17}",
+      null
+    ],
+    "cloud": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{17}",
+      null
+    ],
+    "normalizedSource": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{17}",
+      null
+    ],
+    "normalizedCloud": [
+      "agent_news_summary",
+      "ck_agent_news_summary_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{17}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status"
+    ],
+    "source": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::character varying, 'PARTIAL'::character varying, 'NO_DATA'::character varying, 'FAILED'::character varying]::text[]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "cloud": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::character varying::text, 'PARTIAL'::character varying::text, 'NO_DATA'::character varying::text, 'FAILED'::character varying::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "normalizedSource": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::text, 'PARTIAL'::text, 'NO_DATA'::text, 'FAILED'::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "normalizedCloud": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::text::text, 'PARTIAL'::text::text, 'NO_DATA'::text::text, 'FAILED'::text::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status_cd"
+    ],
+    "source": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    "cloud": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    "normalizedSource": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    "normalizedCloud": [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{19}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "crm_customer",
+      "crm_customer_status_cd_check"
+    ],
+    "source": [
+      "crm_customer",
+      "crm_customer_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    "cloud": [
+      "crm_customer",
+      "crm_customer_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    "normalizedSource": [
+      "crm_customer",
+      "crm_customer_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    "normalizedCloud": [
+      "crm_customer",
+      "crm_customer_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{21}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_status_cd_check"
+    ],
+    "source": [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "cloud": [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "normalizedSource": [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "normalizedCloud": [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "crm_customer_contact",
+      "crm_customer_contact_status_cd_check"
+    ],
+    "source": [
+      "crm_customer_contact",
+      "crm_customer_contact_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{9}",
+      null
+    ],
+    "cloud": [
+      "crm_customer_contact",
+      "crm_customer_contact_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{9}",
+      null
+    ],
+    "normalizedSource": [
+      "crm_customer_contact",
+      "crm_customer_contact_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{9}",
+      null
+    ],
+    "normalizedCloud": [
+      "crm_customer_contact",
+      "crm_customer_contact_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{9}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "crm_customer_financial",
+      "crm_customer_financial_status_cd_check"
+    ],
+    "source": [
+      "crm_customer_financial",
+      "crm_customer_financial_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{16}",
+      null
+    ],
+    "cloud": [
+      "crm_customer_financial",
+      "crm_customer_financial_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{16}",
+      null
+    ],
+    "normalizedSource": [
+      "crm_customer_financial",
+      "crm_customer_financial_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{16}",
+      null
+    ],
+    "normalizedCloud": [
+      "crm_customer_financial",
+      "crm_customer_financial_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{16}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "crm_customer_litigation",
+      "crm_customer_litigation_status_cd_check"
+    ],
+    "source": [
+      "crm_customer_litigation",
+      "crm_customer_litigation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "cloud": [
+      "crm_customer_litigation",
+      "crm_customer_litigation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "normalizedSource": [
+      "crm_customer_litigation",
+      "crm_customer_litigation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    "normalizedCloud": [
+      "crm_customer_litigation",
+      "crm_customer_litigation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{14}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "crm_customer_profile",
+      "crm_customer_profile_status_cd_check"
+    ],
+    "source": [
+      "crm_customer_profile",
+      "crm_customer_profile_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    "cloud": [
+      "crm_customer_profile",
+      "crm_customer_profile_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    "normalizedSource": [
+      "crm_customer_profile",
+      "crm_customer_profile_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    "normalizedCloud": [
+      "crm_customer_profile",
+      "crm_customer_profile_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{21}",
+      null
+    ]
+  },
+  {
+    "key": [
+      "crm_customer_relation",
+      "crm_customer_relation_status_cd_check"
+    ],
+    "source": [
+      "crm_customer_relation",
+      "crm_customer_relation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{17}",
+      null
+    ],
+    "cloud": [
+      "crm_customer_relation",
+      "crm_customer_relation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying::text, 'DELETED'::character varying::text]))",
+      null,
+      null,
+      "{17}",
+      null
+    ],
+    "normalizedSource": [
+      "crm_customer_relation",
+      "crm_customer_relation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text, 'DELETED'::text]))",
+      null,
+      null,
+      "{17}",
+      null
+    ],
+    "normalizedCloud": [
+      "crm_customer_relation",
+      "crm_customer_relation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::text::text, 'DELETED'::text::text]))",
+      null,
+      null,
+      "{17}",
+      null
+    ]
+  }
+]

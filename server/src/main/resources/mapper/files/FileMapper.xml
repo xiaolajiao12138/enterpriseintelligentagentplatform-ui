@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.files.FileMapper">
+  <resultMap id="FileRowMap" type="com.shenzhenenergy.newplatform.persistence.files.FileRow">
+    <id property="id" column="id"/>
+    <result property="version" column="row_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="runId" column="run_id"/>
+    <result property="executionRef" column="execution_ref"/>
+    <result property="name" column="name"/>
+    <result property="sizeBytes" column="size_bytes"/>
+    <result property="mimeType" column="mime_type"/>
+    <result property="sha256" column="sha256"/>
+    <result property="category" column="category"/>
+    <result property="storageBackend" column="storage_backend"/>
+    <result property="endpoint" column="endpoint"/>
+    <result property="region" column="region"/>
+    <result property="bucket" column="bucket"/>
+    <result property="objectKey" column="object_key"/>
+    <result property="pathStyle" column="path_style"/>
+    <result property="accessKeyCredentialRef" column="access_key_credential_ref"/>
+    <result property="secretKeyCredentialRef" column="secret_key_credential_ref"/>
+      <result property="fileCreatedAtIso" column="file_created_at_iso"/>
+  </resultMap>
+  <sql id="FileRowColumns">id, row_version, status_cd, created_at, updated_at, owner_principal_id, run_id, execution_ref, name, size_bytes, mime_type, sha256, category, storage_backend, endpoint, region, bucket, object_key, path_style, access_key_credential_ref, secret_key_credential_ref, file_created_at_iso</sql>
+    <select id="findFile" resultMap="FileRowMap">SELECT
+        <include refid="FileRowColumns"/>
+        FROM newplatform.file_object WHERE id=#{id}
+    </select>
+    <select id="listFiles" resultMap="FileRowMap">SELECT
+        <include refid="FileRowColumns"/>
+        FROM newplatform.file_object WHERE status_cd='VALID' ORDER BY created_at DESC,id
+    </select>
+    <insert id="insertFile">INSERT INTO newplatform.file_object (id, row_version, status_cd, created_at, updated_at,
+        owner_principal_id, run_id, execution_ref, name, size_bytes, mime_type, sha256, category, storage_backend,
+        endpoint, region, bucket, object_key, path_style, access_key_credential_ref, secret_key_credential_ref,
+        file_created_at_iso) VALUES (#{id,jdbcType=VARCHAR}, #{version,jdbcType=BIGINT}, #{statusCd,jdbcType=VARCHAR},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP}, #{ownerPrincipalId,jdbcType=VARCHAR},
+        #{runId,jdbcType=VARCHAR}, #{executionRef,jdbcType=VARCHAR}, #{name,jdbcType=VARCHAR},
+        #{sizeBytes,jdbcType=BIGINT}, #{mimeType,jdbcType=VARCHAR}, #{sha256,jdbcType=VARCHAR},
+        #{category,jdbcType=VARCHAR}, #{storageBackend,jdbcType=VARCHAR}, #{endpoint,jdbcType=VARCHAR},
+        #{region,jdbcType=VARCHAR}, #{bucket,jdbcType=VARCHAR}, #{objectKey,jdbcType=VARCHAR},
+        #{pathStyle,jdbcType=BOOLEAN}, #{accessKeyCredentialRef,jdbcType=VARCHAR},
+        #{secretKeyCredentialRef,jdbcType=VARCHAR}, #{fileCreatedAtIso,jdbcType=VARCHAR})
+    </insert>
+    <update id="updateFile">UPDATE newplatform.file_object SET row_version=#{row.version,jdbcType=BIGINT},
+        status_cd=#{row.statusCd,jdbcType=VARCHAR}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}, owner_principal_id=#{row.ownerPrincipalId,jdbcType=VARCHAR},
+        run_id=#{row.runId,jdbcType=VARCHAR}, execution_ref=#{row.executionRef,jdbcType=VARCHAR},
+        name=#{row.name,jdbcType=VARCHAR}, size_bytes=#{row.sizeBytes,jdbcType=BIGINT},
+        mime_type=#{row.mimeType,jdbcType=VARCHAR}, sha256=#{row.sha256,jdbcType=VARCHAR},
+        category=#{row.category,jdbcType=VARCHAR}, storage_backend=#{row.storageBackend,jdbcType=VARCHAR},
+        endpoint=#{row.endpoint,jdbcType=VARCHAR}, region=#{row.region,jdbcType=VARCHAR},
+        bucket=#{row.bucket,jdbcType=VARCHAR}, object_key=#{row.objectKey,jdbcType=VARCHAR},
+        path_style=#{row.pathStyle,jdbcType=BOOLEAN},
+        access_key_credential_ref=#{row.accessKeyCredentialRef,jdbcType=VARCHAR},
+        secret_key_credential_ref=#{row.secretKeyCredentialRef,jdbcType=VARCHAR},
+        file_created_at_iso=#{row.fileCreatedAtIso,jdbcType=VARCHAR} WHERE id=#{row.id} AND
+        row_version=#{expectedVersion}
+    </update>
+  <resultMap id="FileWriteJobRowMap" type="com.shenzhenenergy.newplatform.persistence.files.FileWriteJobRow">
+    <id property="id" column="id"/>
+    <result property="version" column="row_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="fileId" column="file_id"/>
+    <result property="targetFileId" column="target_file_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="runId" column="run_id"/>
+    <result property="executionRef" column="execution_ref"/>
+    <result property="fileName" column="file_name"/>
+    <result property="mimeType" column="mime_type"/>
+    <result property="fileCategory" column="file_category"/>
+    <result property="fileCreatedAt" column="file_created_at"/>
+    <result property="relativeUploadPath" column="relative_upload_path"/>
+    <result property="jobStatus" column="job_status"/>
+    <result property="stage" column="stage"/>
+    <result property="attempts" column="attempts"/>
+    <result property="expectedSha256" column="expected_sha256"/>
+    <result property="expectedSize" column="expected_size"/>
+    <result property="storageBackend" column="storage_backend"/>
+    <result property="endpoint" column="endpoint"/>
+    <result property="region" column="region"/>
+    <result property="bucket" column="bucket"/>
+    <result property="objectKey" column="object_key"/>
+    <result property="pathStyle" column="path_style"/>
+    <result property="accessKeyCredentialRef" column="access_key_credential_ref"/>
+    <result property="secretKeyCredentialRef" column="secret_key_credential_ref"/>
+    <result property="errorCode" column="error_code"/>
+    <result property="errorMessage" column="error_message"/>
+      <result property="fileCreatedAtIso" column="file_created_at_iso"/>
+    <result property="stateUpdatedAtIso" column="state_updated_at_iso"/>
+  </resultMap>
+  <sql id="FileWriteJobRowColumns">id, row_version, status_cd, created_at, updated_at, file_id, target_file_id, owner_principal_id, run_id, execution_ref, file_name, mime_type, file_category, file_created_at, relative_upload_path, job_status, stage, attempts, expected_sha256, expected_size, storage_backend, endpoint, region, bucket, object_key, path_style, access_key_credential_ref, secret_key_credential_ref, error_code, error_message, file_created_at_iso, state_updated_at_iso</sql>
+    <select id="findFileWriteJob" resultMap="FileWriteJobRowMap">SELECT
+        <include refid="FileWriteJobRowColumns"/>
+        FROM newplatform.file_write_job WHERE id=#{id}
+    </select>
+    <select id="listFileWriteJobs" resultMap="FileWriteJobRowMap">SELECT
+        <include refid="FileWriteJobRowColumns"/>
+        FROM newplatform.file_write_job WHERE status_cd='VALID' ORDER BY created_at DESC,id
+    </select>
+    <insert id="insertFileWriteJob">INSERT INTO newplatform.file_write_job (id, row_version, status_cd, created_at,
+        updated_at, file_id, target_file_id, owner_principal_id, run_id, execution_ref, file_name, mime_type,
+        file_category, file_created_at, relative_upload_path, job_status, stage, attempts, expected_sha256,
+        expected_size, storage_backend, endpoint, region, bucket, object_key, path_style, access_key_credential_ref,
+        secret_key_credential_ref, error_code, error_message, file_created_at_iso, state_updated_at_iso) VALUES
+        (#{id,jdbcType=VARCHAR}, #{version,jdbcType=BIGINT}, #{statusCd,jdbcType=VARCHAR},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP}, #{fileId,jdbcType=VARCHAR},
+        #{targetFileId,jdbcType=VARCHAR}, #{ownerPrincipalId,jdbcType=VARCHAR}, #{runId,jdbcType=VARCHAR},
+        #{executionRef,jdbcType=VARCHAR}, #{fileName,jdbcType=VARCHAR}, #{mimeType,jdbcType=VARCHAR},
+        #{fileCategory,jdbcType=VARCHAR}, #{fileCreatedAt,jdbcType=TIMESTAMP}, #{relativeUploadPath,jdbcType=VARCHAR},
+        #{jobStatus,jdbcType=VARCHAR}, #{stage,jdbcType=VARCHAR}, #{attempts,jdbcType=INTEGER},
+        #{expectedSha256,jdbcType=VARCHAR}, #{expectedSize,jdbcType=BIGINT}, #{storageBackend,jdbcType=VARCHAR},
+        #{endpoint,jdbcType=VARCHAR}, #{region,jdbcType=VARCHAR}, #{bucket,jdbcType=VARCHAR},
+        #{objectKey,jdbcType=VARCHAR}, #{pathStyle,jdbcType=BOOLEAN}, #{accessKeyCredentialRef,jdbcType=VARCHAR},
+        #{secretKeyCredentialRef,jdbcType=VARCHAR}, #{errorCode,jdbcType=VARCHAR}, #{errorMessage,jdbcType=VARCHAR},
+        #{fileCreatedAtIso,jdbcType=VARCHAR}, #{stateUpdatedAtIso,jdbcType=VARCHAR})
+    </insert>
+    <update id="updateFileWriteJob">UPDATE newplatform.file_write_job SET row_version=#{row.version,jdbcType=BIGINT},
+        status_cd=#{row.statusCd,jdbcType=VARCHAR}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}, file_id=#{row.fileId,jdbcType=VARCHAR},
+        target_file_id=#{row.targetFileId,jdbcType=VARCHAR},
+        owner_principal_id=#{row.ownerPrincipalId,jdbcType=VARCHAR}, run_id=#{row.runId,jdbcType=VARCHAR},
+        execution_ref=#{row.executionRef,jdbcType=VARCHAR}, file_name=#{row.fileName,jdbcType=VARCHAR},
+        mime_type=#{row.mimeType,jdbcType=VARCHAR}, file_category=#{row.fileCategory,jdbcType=VARCHAR},
+        file_created_at=#{row.fileCreatedAt,jdbcType=TIMESTAMP},
+        relative_upload_path=#{row.relativeUploadPath,jdbcType=VARCHAR}, job_status=#{row.jobStatus,jdbcType=VARCHAR},
+        stage=#{row.stage,jdbcType=VARCHAR}, attempts=#{row.attempts,jdbcType=INTEGER},
+        expected_sha256=#{row.expectedSha256,jdbcType=VARCHAR}, expected_size=#{row.expectedSize,jdbcType=BIGINT},
+        storage_backend=#{row.storageBackend,jdbcType=VARCHAR}, endpoint=#{row.endpoint,jdbcType=VARCHAR},
+        region=#{row.region,jdbcType=VARCHAR}, bucket=#{row.bucket,jdbcType=VARCHAR},
+        object_key=#{row.objectKey,jdbcType=VARCHAR}, path_style=#{row.pathStyle,jdbcType=BOOLEAN},
+        access_key_credential_ref=#{row.accessKeyCredentialRef,jdbcType=VARCHAR},
+        secret_key_credential_ref=#{row.secretKeyCredentialRef,jdbcType=VARCHAR},
+        error_code=#{row.errorCode,jdbcType=VARCHAR}, error_message=#{row.errorMessage,jdbcType=VARCHAR},
+        file_created_at_iso=#{row.fileCreatedAtIso,jdbcType=VARCHAR},
+        state_updated_at_iso=#{row.stateUpdatedAtIso,jdbcType=VARCHAR} WHERE id=#{row.id} AND
+        row_version=#{expectedVersion}
+    </update>
+  <resultMap id="FileFolderRowMap" type="com.shenzhenenergy.newplatform.persistence.files.FileFolderRow">
+    <id property="id" column="id"/>
+    <result property="path" column="path"/>
+    <result property="version" column="row_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="parentFolderId" column="parent_folder_id"/>
+    <result property="name" column="name"/>
+  </resultMap>
+  <sql id="FileFolderRowColumns">NULL::TEXT AS path, id, row_version, status_cd, created_at, updated_at, owner_principal_id, parent_folder_id, name</sql>
+    <select id="findFileFolder" resultMap="FileFolderRowMap">SELECT
+        <include refid="FileFolderRowColumns"/>
+        FROM newplatform.file_folder WHERE id=#{id}
+    </select>
+    <select id="listFileFolders" resultMap="FileFolderRowMap">SELECT
+        <include refid="FileFolderRowColumns"/>
+        FROM newplatform.file_folder WHERE status_cd='VALID' ORDER BY created_at DESC,id
+    </select>
+    <insert id="insertFileFolder">INSERT INTO newplatform.file_folder (id, row_version, status_cd, created_at,
+        updated_at, owner_principal_id, parent_folder_id, name) VALUES (#{id,jdbcType=VARCHAR},
+        #{version,jdbcType=BIGINT}, #{statusCd,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP},
+        #{updatedAt,jdbcType=TIMESTAMP}, #{ownerPrincipalId,jdbcType=VARCHAR}, #{parentFolderId,jdbcType=VARCHAR},
+        #{name,jdbcType=VARCHAR})
+    </insert>
+    <update id="updateFileFolder">UPDATE newplatform.file_folder SET row_version=#{row.version,jdbcType=BIGINT},
+        status_cd=#{row.statusCd,jdbcType=VARCHAR}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}, owner_principal_id=#{row.ownerPrincipalId,jdbcType=VARCHAR},
+        parent_folder_id=#{row.parentFolderId,jdbcType=VARCHAR}, name=#{row.name,jdbcType=VARCHAR} WHERE id=#{row.id}
+        AND row_version=#{expectedVersion}
+    </update>
+  <resultMap id="PersonalEntryRowMap" type="com.shenzhenenergy.newplatform.persistence.files.PersonalEntryRow">
+    <id property="id" column="id"/>
+    <result property="version" column="row_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="fileId" column="file_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="folderId" column="folder_id"/>
+    <result property="displayName" column="display_name"/>
+    <result property="placementLifecycle" column="placement_lifecycle"/>
+      <result property="placementUpdatedAtIso" column="placement_updated_at_iso"/>
+  </resultMap>
+  <sql id="PersonalEntryRowColumns">id, row_version, status_cd, created_at, updated_at, file_id, owner_principal_id, folder_id, display_name, placement_lifecycle, placement_updated_at_iso</sql>
+    <select id="findPersonalEntry" resultMap="PersonalEntryRowMap">SELECT
+        <include refid="PersonalEntryRowColumns"/>
+        FROM newplatform.file_personal_entry WHERE id=#{id}
+    </select>
+    <select id="listPersonalEntries" resultMap="PersonalEntryRowMap">SELECT
+        <include refid="PersonalEntryRowColumns"/>
+        FROM newplatform.file_personal_entry WHERE status_cd='VALID' AND (placement_lifecycle IS NULL OR
+        placement_lifecycle &lt;&gt; 'DELETED') ORDER BY created_at DESC,id
+    </select>
+    <insert id="insertPersonalEntry">INSERT INTO newplatform.file_personal_entry (id, row_version, status_cd,
+        created_at, updated_at, file_id, owner_principal_id, folder_id, display_name, placement_lifecycle,
+        placement_updated_at_iso) VALUES (#{id,jdbcType=VARCHAR}, #{version,jdbcType=BIGINT},
+        #{statusCd,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP},
+        #{fileId,jdbcType=VARCHAR}, #{ownerPrincipalId,jdbcType=VARCHAR}, #{folderId,jdbcType=VARCHAR},
+        #{displayName,jdbcType=VARCHAR}, #{placementLifecycle,jdbcType=VARCHAR},
+        #{placementUpdatedAtIso,jdbcType=VARCHAR})
+    </insert>
+    <update id="updatePersonalEntry">UPDATE newplatform.file_personal_entry SET
+        row_version=#{row.version,jdbcType=BIGINT}, status_cd=#{row.statusCd,jdbcType=VARCHAR},
+        created_at=#{row.createdAt,jdbcType=TIMESTAMP}, updated_at=#{row.updatedAt,jdbcType=TIMESTAMP},
+        file_id=#{row.fileId,jdbcType=VARCHAR}, owner_principal_id=#{row.ownerPrincipalId,jdbcType=VARCHAR},
+        folder_id=#{row.folderId,jdbcType=VARCHAR}, display_name=#{row.displayName,jdbcType=VARCHAR},
+        placement_lifecycle=#{row.placementLifecycle,jdbcType=VARCHAR},
+        placement_updated_at_iso=#{row.placementUpdatedAtIso,jdbcType=VARCHAR} WHERE id=#{row.id} AND
+        row_version=#{expectedVersion}
+    </update>
+
+    <select id="listFilesByOwner" resultMap="FileRowMap">SELECT
+        <include refid="FileRowColumns"/>
+        FROM newplatform.file_object WHERE owner_principal_id=#{ownerId} AND status_cd='VALID' ORDER BY created_at
+        DESC,id
+    </select>
+  <select id="listFilesInFolderTree" resultMap="FileRowMap">
+    WITH RECURSIVE descendants AS (
+      SELECT id FROM newplatform.file_folder WHERE id=#{folderId} AND owner_principal_id=#{ownerId} AND
+      status_cd='VALID'
+      UNION ALL SELECT f.id FROM newplatform.file_folder f JOIN descendants p ON f.parent_folder_id=p.id WHERE
+      f.owner_principal_id=#{ownerId} AND f.status_cd='VALID'
+      ) SELECT f.* FROM newplatform.file_object f JOIN newplatform.file_personal_entry e ON e.file_id=f.id
+      WHERE f.owner_principal_id=#{ownerId} AND f.status_cd='VALID' AND e.owner_principal_id=#{ownerId} AND e.status_cd='VALID' AND (e.placement_lifecycle IS NULL OR e.placement_lifecycle &lt;&gt; 'DELETED') AND e.folder_id IN (SELECT id FROM descendants) ORDER BY f.id
+  </select>
+    <select id="listUnfinishedFileWriteJobs" resultMap="FileWriteJobRowMap">SELECT
+        <include refid="FileWriteJobRowColumns"/>
+        FROM newplatform.file_write_job WHERE status_cd='VALID' AND job_status IN ('STAGED','RUNNING','FAILED','QUEUED')
+        ORDER BY created_at,id
+    </select>
+  <sql id="FolderPaths">WITH RECURSIVE paths AS (
+      SELECT f.*,CAST(f.name AS TEXT) AS path FROM newplatform.file_folder f WHERE f.owner_principal_id=#{ownerId} AND
+      f.parent_folder_id IS NULL AND f.status_cd='VALID'
+      UNION ALL SELECT f.*,p.path || '/' || f.name AS path FROM newplatform.file_folder f JOIN paths p ON
+      p.id=f.parent_folder_id WHERE f.owner_principal_id=#{ownerId} AND f.status_cd='VALID'
+  )</sql>
+  <select id="listFileFoldersByOwner" resultMap="FileFolderRowMap"><include refid="FolderPaths"/> SELECT * FROM paths ORDER BY path,id</select>
+  <select id="findFileFolderByPath" resultMap="FileFolderRowMap"><include refid="FolderPaths"/> SELECT * FROM paths WHERE path=#{path}</select>
+    <select id="hasRun" resultType="boolean">SELECT EXISTS (SELECT 1 FROM newplatform.runtime_run WHERE id=#{id})
+    </select>
+
+  <select id="findAnyFileFolderByPath" resultMap="FileFolderRowMap">
+    WITH RECURSIVE paths AS (
+      SELECT f.*,CAST(f.name AS TEXT) AS path FROM newplatform.file_folder f WHERE f.owner_principal_id=#{ownerId} AND
+      f.parent_folder_id IS NULL
+      UNION ALL SELECT f.*,p.path || '/' || f.name AS path FROM newplatform.file_folder f JOIN paths p ON
+      p.id=f.parent_folder_id WHERE f.owner_principal_id=#{ownerId}
+    ) SELECT * FROM paths WHERE path=#{path}
+  </select>
+
+  <!-- 根目录使用空字符串，未提供目录则不限制；文件个人入口墓碑先于分页排除。 -->
+  <sql id="CatalogFileScope">
+      FROM newplatform.file_object f LEFT JOIN newplatform.file_personal_entry e ON e.id=f.id
+    WHERE f.owner_principal_id=#{ownerId} AND f.status_cd='VALID'
+      AND (e.id IS NULL OR (e.status_cd='VALID' AND COALESCE(e.placement_lifecycle,'ACTIVE') &lt;&gt; 'DELETED'))
+    <if test="q != null and q != ''"> AND POSITION(LOWER(#{q}) IN LOWER(COALESCE(e.display_name,f.name))) &gt; 0</if>
+    <if test="status != null and status != ''"> AND COALESCE(e.placement_lifecycle,'ACTIVE')=#{status}</if>
+    <if test="directoryPath != null">
+      <choose><when test="directoryPath == ''"> AND e.folder_id IS NULL</when>
+        <otherwise> AND e.folder_id IN (SELECT id FROM directory_tree WHERE path=#{directoryPath})</otherwise></choose>
+    </if>
+  </sql>
+  <sql id="CatalogDirectoryTree">
+    <if test="directoryPath != null and directoryPath != ''">
+      WITH RECURSIVE directory_tree AS (
+        SELECT id,CAST(name AS TEXT) AS path FROM newplatform.file_folder WHERE owner_principal_id=#{ownerId} AND
+        parent_folder_id IS NULL
+        UNION ALL SELECT f.id,p.path || '/' || f.name FROM newplatform.file_folder f JOIN directory_tree p ON
+        f.parent_folder_id=p.id WHERE f.owner_principal_id=#{ownerId}
+      )
+    </if>
+  </sql>
+  <select id="queryFiles" resultMap="FileRowMap"><include refid="CatalogDirectoryTree"/> SELECT f.* <include refid="CatalogFileScope"/>
+    ORDER BY f.created_at DESC,f.id <if test="page != null">LIMIT #{page.pageSize} OFFSET #{page.offset}</if>
+  </select>
+  <select id="countFiles" resultType="long"><include refid="CatalogDirectoryTree"/> SELECT COUNT(*) <include refid="CatalogFileScope"/></select>
+</mapper>

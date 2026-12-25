@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.RevisionMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$Revision">
+    <result column="id" property="id" />
+    <result column="resource_id" property="resourceId" />
+    <result column="resource_type" property="resourceType" />
+    <result column="owner_principal_id" property="ownerPrincipalId" />
+    <result column="diagnostic" property="diagnostic" />
+    <result column="revision_kind" property="revisionKind" />
+    <result column="published_version" property="publishedVersion" />
+    <result column="source_status" property="sourceStatus" />
+    <result column="name" property="name" />
+    <result column="description" property="description" />
+    <result column="category" property="category" />
+    <result column="emoji" property="emoji" />
+    <result column="version_notes" property="versionNotes" />
+    <result column="owner_org_id" property="ownerOrgId" />
+    <result column="owner_org_field_state" property="ownerOrgFieldState" />
+    <result column="owner_org_literal" property="ownerOrgLiteral" />
+    <result column="definition_hash" property="definitionHash" />
+    <result column="published_at" property="publishedAt" />
+    <result column="published_at_value" property="publishedAtValue" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE id=#{id}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.asset_revision
+        (id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.resourceId},#{row.resourceType},#{row.ownerPrincipalId},#{row.diagnostic},#{row.revisionKind},#{row.publishedVersion},#{row.sourceStatus},#{row.name},#{row.description},#{row.category},#{row.emoji},#{row.versionNotes},#{row.ownerOrgId},#{row.ownerOrgFieldState},#{row.ownerOrgLiteral},#{row.definitionHash},#{row.publishedAt},#{row.publishedAtValue},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.asset_revision SET
+        resource_id=#{row.resourceId},resource_type=#{row.resourceType},owner_principal_id=#{row.ownerPrincipalId},diagnostic=#{row.diagnostic},revision_kind=#{row.revisionKind},published_version=#{row.publishedVersion},source_status=#{row.sourceStatus},name=#{row.name},description=#{row.description},category=#{row.category},emoji=#{row.emoji},version_notes=#{row.versionNotes},owner_org_id=#{row.ownerOrgId},owner_org_field_state=#{row.ownerOrgFieldState},owner_org_literal=#{row.ownerOrgLiteral},definition_hash=#{row.definitionHash},published_at=#{row.publishedAt},published_at_value=#{row.publishedAtValue},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <select id="list" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE status_cd='VALID'
+        <if test="resourceId != null">AND resource_id=#{resourceId}</if>
+        <if test="kind != null">AND revision_kind=#{kind}</if>
+        ORDER BY published_version DESC,created_at,id
+    </select>
+    <select id="draft" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE resource_id=#{resourceId} AND revision_kind='DRAFT' AND status_cd='VALID'
+    </select>
+    <select id="deletedDraft" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE resource_id=#{resourceId} AND revision_kind='DRAFT' AND
+        status_cd='DELETED'
+    </select>
+    <select id="published" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE resource_id=#{resourceId} AND revision_kind='PUBLISHED' AND
+        published_version=#{number} AND status_cd='VALID'
+    </select>
+    <select id="importedPublished" resultMap="row">SELECT * FROM newplatform.asset_revision WHERE
+        resource_id=#{resourceId} AND published_version=#{number} AND revision_kind='PUBLISHED'
+    </select>
+    <select id="importedRevisions" resultMap="row">SELECT * FROM newplatform.asset_revision ORDER BY id</select>
+    <select id="findAll" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE
+        <choose>
+            <when test="ids != null and ids.size() > 0">id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+    <select id="drafts" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE revision_kind='DRAFT' AND status_cd='VALID' AND
+        <choose>
+            <when test="resourceIds != null and resourceIds.size() > 0">resource_id IN
+                <foreach collection="resourceIds" item="resourceId" open="(" separator="," close=")">#{resourceId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+    <select id="publishedForResources" resultMap="row">SELECT
+        id,resource_id,resource_type,owner_principal_id,diagnostic,revision_kind,published_version,source_status,name,description,category,emoji,version_notes,owner_org_id,owner_org_field_state,owner_org_literal,definition_hash,published_at,published_at_value,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_revision WHERE revision_kind='PUBLISHED' AND status_cd='VALID' AND
+        <choose>
+            <when test="versions != null and versions.size() > 0">(resource_id,published_version) IN
+                <foreach collection="versions" index="resourceId" item="number" open="(" separator="," close=")">
+                    (#{resourceId},#{number})
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+    <sql id="PublishedPageFilter">FROM newplatform.asset_revision WHERE status_cd='VALID' AND resource_id=#{resourceId}
+        AND revision_kind='PUBLISHED'
+    </sql>
+  <select id="countPublished" resultType="long">SELECT COUNT(*) <include refid="PublishedPageFilter"/></select>
+  <select id="pagePublished" resultMap="row">SELECT * <include refid="PublishedPageFilter"/> ORDER BY published_version DESC,created_at,id LIMIT #{limit} OFFSET #{offset}</select>
+</mapper>

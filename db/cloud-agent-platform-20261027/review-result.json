@@ -1,0 +1,32 @@
+{
+  "reviewRole": "reviewer",
+  "reviewScope": [
+    "missing-tables.sql",
+    "missing-tables.pg92.raw.sql",
+    "migration-plan.json",
+    "schema_catalog.py",
+    "apply_missing_tables.py",
+    "local-preflight.json",
+    "cloud-preflight.json",
+    "constraint-diagnostic.json"
+  ],
+  "result": "No remaining substantive findings in reviewed DDL and targeted final fixes",
+  "resolvedFinding": "COMMIT acknowledgement errors retain unknown state; an independent connection can confirm the complete target structure, while seeing the earlier state remains unknown. Rollback errors are retained.",
+  "crossVersionVerification": "14 observed CHECK differences consist only of literal text casts; normalization has been independently reviewed.",
+  "offlineCommand": "/usr/bin/python3 -B db/cloud-agent-platform-20261027/apply_missing_tables.py",
+  "offlineExitCode": 0,
+  "offlineMarker": "CLOUD_SCHEMA_MIGRATION_OFFLINE_CHECK_OK",
+  "rootFaultInjectionChecks": [
+    "committed_ack_lost -> true",
+    "before_state_commit_unknown -> null",
+    "unreachable_after_commit -> null"
+  ],
+  "rootFaultInjectionMarker": "COMMIT_STATE_SMOKE_OK|3",
+  "reviewerConnectedToDatabase": false,
+  "ddlSha256": "9b161317061681496ddeb6ad68172fcbc5bd76c507cb7d32b2f84647fa02c863",
+  "reviewedArtifactHashes": {
+    "missing-tables.sql": "9b161317061681496ddeb6ad68172fcbc5bd76c507cb7d32b2f84647fa02c863",
+    "schema_catalog.py": "1852337f8a00c3b89140d528da231047be0ebc1fbdf345a591bc996f9eef9bfe",
+    "apply_missing_tables.py": "5a40dfebfc30b20d9b42996bf6b7ef1a4ffe0f2b65f43e0fc7e815cd63e97ece"
+  }
+}

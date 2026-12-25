@@ -1,0 +1,22 @@
+-- 第二阶段建立跨域外键；先完成全部 create 和历史数据预检。
+ALTER TABLE auto_schedule ADD CONSTRAINT auto_schedule_owner_principal_id_fk FOREIGN KEY (owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE auto_schedule ADD CONSTRAINT auto_schedule_entry_resource_id_fk FOREIGN KEY (entry_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE auto_schedule_resource ADD CONSTRAINT auto_schedule_resource_schedule_id_fk FOREIGN KEY (schedule_id) REFERENCES auto_schedule(id);
+ALTER TABLE auto_schedule_resource ADD CONSTRAINT auto_schedule_resource_resource_id_fk FOREIGN KEY (resource_id) REFERENCES asset_resource(id);
+ALTER TABLE auto_trigger ADD CONSTRAINT auto_trigger_owner_principal_id_fk FOREIGN KEY (owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE auto_trigger ADD CONSTRAINT auto_trigger_schedule_id_fk FOREIGN KEY (schedule_id) REFERENCES auto_schedule(id);
+ALTER TABLE auto_trigger ADD CONSTRAINT auto_trigger_entry_resource_id_fk FOREIGN KEY (entry_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE auto_trigger ADD CONSTRAINT auto_trigger_run_id_fk FOREIGN KEY (run_id) REFERENCES runtime_run(id);
+ALTER TABLE auto_trigger_resource ADD CONSTRAINT auto_trigger_resource_trigger_id_fk FOREIGN KEY (trigger_id) REFERENCES auto_trigger(id);
+ALTER TABLE auto_trigger_resource ADD CONSTRAINT auto_trigger_resource_resource_id_fk FOREIGN KEY (resource_id) REFERENCES asset_resource(id);
+ALTER TABLE user_notification ADD CONSTRAINT user_notification_recipient_principal_id_fk FOREIGN KEY (recipient_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE user_notification ADD CONSTRAINT user_notification_run_id_fk FOREIGN KEY (run_id) REFERENCES runtime_run(id);
+ALTER TABLE user_notification ADD CONSTRAINT user_notification_quota_id_fk FOREIGN KEY (quota_id) REFERENCES meter_quota_rule(id);
+ALTER TABLE auto_schedule_resource ADD CONSTRAINT auto_schedule_resource_resource_id_revision_id_fk FOREIGN KEY (resource_id,revision_id) REFERENCES asset_revision(resource_id,id);
+ALTER TABLE auto_trigger_resource ADD CONSTRAINT auto_trigger_resource_resource_id_revision_id_fk FOREIGN KEY (resource_id,revision_id) REFERENCES asset_revision(resource_id,id);
+CREATE INDEX auto_schedule_next_idx ON auto_schedule(enabled,next_at,id);
+CREATE INDEX auto_schedule_owner_idx ON auto_schedule(owner_principal_id,created_at,id);
+CREATE INDEX auto_trigger_schedule_idx ON auto_trigger(schedule_id,scheduled_at,id);
+CREATE INDEX auto_trigger_status_idx ON auto_trigger(trigger_status,created_at,id);
+CREATE INDEX user_notification_owner_idx ON user_notification(recipient_principal_id,created_at,id);
+CREATE UNIQUE INDEX auto_trigger_automatic_uq ON auto_trigger(schedule_id,scheduled_at) WHERE manual=FALSE;

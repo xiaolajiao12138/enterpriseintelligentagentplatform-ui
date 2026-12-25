@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.knowledge.migration.AttachmentMapper">
+    <resultMap id="Original"
+               type="com.shenzhenenergy.newplatform.persistence.knowledge.migration.AttachmentRows$Original">
+        <id property="id" column="id"/>
+        <result property="resourceId" column="knowledge_resource_id"/>
+        <result property="sha256" column="sha256"/>
+        <result property="sizeBytes" column="size_bytes"/>
+        <result property="fileId" column="file_id"/>
+        <result property="documentId" column="document_id"/>
+    </resultMap>
+    <resultMap id="Source" type="com.shenzhenenergy.newplatform.persistence.knowledge.migration.AttachmentRows$Source">
+        <id property="id" column="id"/>
+        <result property="resourceId" column="knowledge_resource_id"/>
+        <result property="sourceKey" column="source_key"/>
+        <result property="kind" column="source_kind"/>
+        <result property="currentRevision" column="current_revision"/>
+        <result property="active" column="active"/>
+    </resultMap>
+    <resultMap id="Version"
+               type="com.shenzhenenergy.newplatform.persistence.knowledge.migration.AttachmentRows$Version">
+        <id property="sourceId" column="source_id"/>
+        <id property="revision" column="revision"/>
+        <result property="resourceId" column="knowledge_resource_id"/>
+        <result property="kind" column="source_kind"/>
+        <result property="originalId" column="original_id"/>
+        <result property="fileId" column="file_id"/>
+        <result property="documentId" column="document_id"/>
+        <result property="sourceVersion" column="source_version"/>
+        <result property="jobId" column="job_id"/>
+        <result property="sha256" column="sha256"/>
+        <result property="sizeBytes" column="size_bytes"/>
+        <result property="etag" column="etag"/>
+        <result property="projectId" column="project_id"/>
+        <result property="projectName" column="project_name"/>
+        <result property="stageCode" column="stage_code"/>
+        <result property="stageName" column="stage_name"/>
+        <result property="nodeName" column="node_name"/>
+        <result property="externalId" column="external_id"/>
+        <result property="sourcePath" column="source_path"/>
+        <result property="category" column="category"/>
+        <result property="fileName" column="file_name"/>
+        <result property="updatedAt" column="source_updated_at"/>
+    </resultMap>
+    <select id="target" resultType="string">SELECT knowledge_resource_id FROM newplatform.kb_attachment_target WHERE
+        source_kind=#{kind} AND target_key=#{key}
+    </select>
+    <select id="cursor" resultType="string">SELECT cursor_time FROM newplatform.kb_attachment_target WHERE
+        source_kind=#{kind} AND target_key=#{key}
+    </select>
+    <update id="advanceCursor">UPDATE newplatform.kb_attachment_target SET cursor_time=#{maximum} WHERE
+        source_kind=#{kind} AND target_key=#{key} AND (cursor_time IS NULL OR cursor_time &lt; #{maximum})
+    </update>
+    <insert id="insertTarget">INSERT INTO newplatform.kb_attachment_target(source_kind,target_key,knowledge_resource_id)
+        VALUES(#{kind},#{key},#{resourceId})
+    </insert>
+    <select id="original" resultMap="Original">SELECT id,knowledge_resource_id,sha256,size_bytes,file_id,document_id
+        FROM newplatform.kb_attachment_original WHERE knowledge_resource_id=#{resourceId} AND sha256=#{sha256} AND
+        size_bytes=#{sizeBytes}
+    </select>
+    <insert id="insertOriginal">INSERT INTO
+        newplatform.kb_attachment_original(id,knowledge_resource_id,sha256,size_bytes,file_id,document_id)
+        VALUES(#{id},#{resourceId},#{sha256},#{sizeBytes},#{fileId},#{documentId})
+    </insert>
+    <update id="originalDocument">UPDATE newplatform.kb_attachment_original SET document_id=#{documentId} WHERE
+        id=#{id}
+    </update>
+    <select id="source" resultMap="Source">SELECT
+        id,knowledge_resource_id,source_key,source_kind,current_revision,active FROM newplatform.kb_attachment_source
+        WHERE knowledge_resource_id=#{resourceId} AND source_key=#{sourceKey}
+    </select>
+    <insert id="insertSource">INSERT INTO
+        newplatform.kb_attachment_source(id,knowledge_resource_id,source_key,source_kind,current_revision,active)
+        VALUES(#{id},#{resourceId},#{sourceKey},#{kind},#{currentRevision},#{active})
+    </insert>
+    <update id="updateSource">UPDATE newplatform.kb_attachment_source SET
+        current_revision=#{currentRevision},active=#{active},updated_at=CURRENT_TIMESTAMP WHERE id=#{id}
+    </update>
+    <sql id="VersionColumns">
+        v.source_id,v.revision,v.knowledge_resource_id,v.source_kind,v.original_id,v.file_id,v.document_id,v.source_version,v.job_id,v.sha256,v.size_bytes,v.etag,v.project_id,v.project_name,v.stage_code,v.stage_name,v.node_name,v.external_id,v.source_path,v.category,v.file_name,v.source_updated_at
+    </sql>
+    <select id="current" resultMap="Version">SELECT
+        <include refid="VersionColumns"/>
+        FROM newplatform.kb_attachment_source_version v JOIN newplatform.kb_attachment_source s ON s.id=v.source_id AND
+        s.current_revision=v.revision WHERE s.id=#{sourceId}
+    </select>
+    <insert id="insertVersion">INSERT INTO
+        newplatform.kb_attachment_source_version(source_id,revision,knowledge_resource_id,source_kind,original_id,file_id,document_id,source_version,job_id,sha256,size_bytes,etag,project_id,project_name,stage_code,stage_name,node_name,external_id,source_path,category,file_name,source_updated_at)
+        VALUES(#{sourceId},#{revision},#{resourceId},#{kind},#{originalId},#{fileId},#{documentId},#{sourceVersion},#{jobId},#{sha256},#{sizeBytes},#{etag},#{projectId},#{projectName},#{stageCode},#{stageName},#{nodeName},#{externalId},#{sourcePath},#{category},#{fileName},#{updatedAt})
+    </insert>
+    <update id="updateEtag">UPDATE newplatform.kb_attachment_source_version SET etag=#{etag} WHERE source_id=#{sourceId}
+        AND revision=#{revision}
+    </update>
+    <update id="updateMarker">UPDATE newplatform.kb_attachment_source_version SET source_updated_at=#{marker}
+        WHERE source_id=#{sourceId} AND revision=#{revision}
+    </update>
+    <update id="updateJob">UPDATE newplatform.kb_attachment_source_version SET job_id=#{jobId} WHERE
+        knowledge_resource_id=#{resourceId} AND document_id=#{documentId} AND source_version=#{sourceVersion}
+    </update>
+    <select id="sources" resultMap="Version">SELECT
+        <include refid="VersionColumns"/>
+        FROM newplatform.kb_attachment_source_version v JOIN newplatform.kb_attachment_source s ON s.id=v.source_id
+        WHERE v.knowledge_resource_id=#{resourceId} AND v.document_id=#{documentId} AND
+        v.source_version=#{sourceVersion} AND (v.source_kind!='GLOBAL' OR (s.active=TRUE AND
+        s.current_revision=v.revision)) AND NOT EXISTS(SELECT 1 FROM newplatform.kb_attachment_source_version newer
+        WHERE newer.source_id=v.source_id AND newer.document_id=v.document_id AND newer.source_version=v.source_version
+        AND newer.revision>v.revision) ORDER BY v.source_id,v.revision
+    </select>
+    <select id="retiredGlobal" resultType="boolean">SELECT EXISTS(SELECT 1 FROM newplatform.kb_attachment_source_version
+        v WHERE v.knowledge_resource_id=#{resourceId} AND v.document_id=#{documentId} AND
+        v.source_version=#{sourceVersion} AND v.source_kind='GLOBAL') AND NOT EXISTS(SELECT 1 FROM
+        newplatform.kb_attachment_source_version v JOIN newplatform.kb_attachment_source s ON s.id=v.source_id AND
+        s.current_revision=v.revision AND s.active=TRUE WHERE v.knowledge_resource_id=#{resourceId} AND
+        v.document_id=#{documentId} AND v.source_version=#{sourceVersion} AND v.source_kind='GLOBAL')
+    </select>
+</mapper>

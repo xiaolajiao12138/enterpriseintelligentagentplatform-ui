@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.AgentDefinitionMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$AgentDefinition">
+    <result column="revision_id" property="revisionId" />
+    <result column="model_resource_id" property="modelResourceId" />
+    <result column="agent_role" property="agentRole" />
+    <result column="avatar_file_id" property="avatarFileId" />
+    <result column="system_prompt" property="systemPrompt" />
+    <result column="max_steps" property="maxSteps" />
+    <result column="reply_style" property="replyStyle" />
+    <result column="reasoning_effort" property="reasoningEffort" />
+    <result column="input_schema" property="inputSchema" />
+    <result column="output_schema" property="outputSchema" />
+    <result column="prompt_variables" property="promptVariables" />
+    <result column="timeout_seconds" property="timeoutSeconds" />
+    <result column="configured_fields" property="configuredFields" />
+    <result column="blank_references" property="blankReferences" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        revision_id,model_resource_id,agent_role,avatar_file_id,system_prompt,max_steps,reply_style,reasoning_effort,input_schema,output_schema,prompt_variables,timeout_seconds,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.agent_definition WHERE revision_id=#{revisionId}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.agent_definition
+        (revision_id,model_resource_id,agent_role,avatar_file_id,system_prompt,max_steps,reply_style,reasoning_effort,input_schema,output_schema,prompt_variables,timeout_seconds,configured_fields,blank_references,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.revisionId},#{row.modelResourceId},#{row.agentRole},#{row.avatarFileId},#{row.systemPrompt},#{row.maxSteps},#{row.replyStyle},#{row.reasoningEffort},#{row.inputSchema},#{row.outputSchema},#{row.promptVariables},#{row.timeoutSeconds},#{row.configuredFields},#{row.blankReferences},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.agent_definition SET
+        model_resource_id=#{row.modelResourceId},agent_role=#{row.agentRole},avatar_file_id=#{row.avatarFileId},system_prompt=#{row.systemPrompt},max_steps=#{row.maxSteps},reply_style=#{row.replyStyle},reasoning_effort=#{row.reasoningEffort},input_schema=#{row.inputSchema},output_schema=#{row.outputSchema},prompt_variables=#{row.promptVariables},timeout_seconds=#{row.timeoutSeconds},configured_fields=#{row.configuredFields},blank_references=#{row.blankReferences},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND row_version=#{expectedVersion}
+    </update>
+    <select id="findForRevisions" resultMap="row">SELECT
+        revision_id,model_resource_id,agent_role,avatar_file_id,system_prompt,max_steps,reply_style,reasoning_effort,input_schema,output_schema,prompt_variables,timeout_seconds,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.agent_definition WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+    <select id="countAvatarReferences" resultType="long">SELECT COUNT(*) FROM newplatform.agent_definition ad JOIN
+        newplatform.asset_revision ar ON ar.id=ad.revision_id JOIN newplatform.asset_resource r ON r.id=ar.resource_id
+        WHERE ad.avatar_file_id=#{fileId} AND ad.status_cd='VALID' AND ar.status_cd='VALID' AND r.status_cd='VALID'
+    </select>
+</mapper>

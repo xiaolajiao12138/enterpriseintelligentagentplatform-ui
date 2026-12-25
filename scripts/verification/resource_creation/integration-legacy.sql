@@ -1,0 +1,12 @@
+BEGIN;
+SET LOCAL search_path TO newplatform;
+INSERT INTO iam_principal(id,principal_type,created_at,updated_at) VALUES('upgrade-owner','USER',now(),now());
+INSERT INTO asset_resource(id,resource_type,owner_principal_id,lifecycle_status,published_version,created_at,updated_at) VALUES('upgrade-workflow','WORKFLOW','upgrade-owner','DRAFT',0,now(),now());
+INSERT INTO asset_revision(id,resource_id,resource_type,owner_principal_id,revision_kind,source_status,name,description,category,emoji,version_notes,definition_hash,owner_org_field_state,created_at,updated_at) VALUES('upgrade-workflow-draft','upgrade-workflow','WORKFLOW','upgrade-owner','DRAFT','DRAFT','合成升级工作流','','','','',repeat('b',64),'ABSENT',now(),now());
+INSERT INTO workflow_definition(revision_id,created_at,updated_at) VALUES('upgrade-workflow-draft',now(),now());
+INSERT INTO workflow_node(revision_id,node_id,node_type,ordinal,created_at,updated_at) VALUES('upgrade-workflow-draft','legacy-human','HUMAN_INPUT',0,now(),now());
+INSERT INTO chat_session(id,owner_principal_id,title,created_at,updated_at) VALUES('upgrade-session','upgrade-owner','pre-006 workflow session',now(),now());
+INSERT INTO runtime_run(id,session_id,owner_principal_id,entry_resource_id,execution_mode,run_status,last_sequence,cancel_requested,input_text,result_data,accepted_at,created_at,updated_at) VALUES('upgrade-run','upgrade-session','upgrade-owner','upgrade-workflow','STANDARD','WAITING_INPUT',0,false,'synthetic','{}',now(),now(),now());
+INSERT INTO runtime_node_run(run_id,node_id,workflow_revision_id,node_type,node_status,created_at,updated_at) VALUES('upgrade-run','legacy-human','upgrade-workflow-draft','HUMAN_INPUT','WAITING_INPUT',now(),now());
+INSERT INTO runtime_interaction(id,owner_principal_id,run_id,node_id,interaction_status,prompt_text,created_at,updated_at) VALUES('upgrade-interaction','upgrade-owner','upgrade-run','legacy-human','WAITING','原始工作流等待文本',now(),now());
+COMMIT;

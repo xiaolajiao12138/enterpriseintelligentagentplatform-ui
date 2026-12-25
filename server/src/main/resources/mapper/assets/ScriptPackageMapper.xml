@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.ScriptPackageMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$ScriptPackage">
+    <result column="id" property="id" />
+    <result column="resource_id" property="resourceId" />
+    <result column="relative_path" property="relativePath" />
+    <result column="sha256" property="sha256" />
+    <result column="interpreter" property="interpreter" />
+    <result column="arguments_schema" property="argumentsSchema" />
+    <result column="uploaded_by" property="uploadedBy" />
+    <result column="content_created_at" property="contentCreatedAt" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        id,resource_id,relative_path,sha256,interpreter,arguments_schema,uploaded_by,content_created_at,status_cd,row_version,created_at,updated_at
+        FROM newplatform.script_package WHERE id=#{id}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.script_package
+        (id,resource_id,relative_path,sha256,interpreter,arguments_schema,uploaded_by,content_created_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.resourceId},#{row.relativePath},#{row.sha256},#{row.interpreter},#{row.argumentsSchema},#{row.uploadedBy},#{row.contentCreatedAt},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.script_package SET
+        resource_id=#{row.resourceId},relative_path=#{row.relativePath},sha256=#{row.sha256},interpreter=#{row.interpreter},arguments_schema=#{row.argumentsSchema},uploaded_by=#{row.uploadedBy},content_created_at=#{row.contentCreatedAt},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <select id="list" resultMap="row">SELECT
+        id,resource_id,relative_path,sha256,interpreter,arguments_schema,uploaded_by,content_created_at,status_cd,row_version,created_at,updated_at
+        FROM newplatform.script_package WHERE status_cd='VALID' <if test="resourceId != null">AND
+            resource_id=#{resourceId}
+        </if> ORDER BY created_at,id
+    </select>
+</mapper>

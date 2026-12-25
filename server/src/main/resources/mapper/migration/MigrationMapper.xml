@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.migration.MigrationMapper">
+  <!-- 动态标识符仅来自schema正则、87张表白名单和真实主键元数据，不接受业务输入。 -->
+  <select id="tables" resultType="java.lang.String">
+    SELECT table_name FROM information_schema.tables WHERE table_schema=#{targetSchema} AND table_type='BASE TABLE' ORDER BY table_name
+  </select>
+  <select id="primaryKeys" resultType="com.shenzhenenergy.newplatform.migration.MigrationRows$PrimaryKey">
+    SELECT k.table_name,k.column_name,k.ordinal_position AS ordinal
+    FROM information_schema.table_constraints c JOIN information_schema.key_column_usage k
+      ON k.constraint_catalog=c.constraint_catalog AND k.constraint_schema=c.constraint_schema
+      AND k.constraint_name=c.constraint_name AND k.table_name=c.table_name
+    WHERE c.table_schema=#{targetSchema} AND c.constraint_type='PRIMARY KEY'
+    ORDER BY k.table_name,k.ordinal_position
+  </select>
+  <select id="fingerprints" resultType="com.shenzhenenergy.newplatform.migration.MigrationRows$Fingerprint" useCache="false">
+    SELECT ${keyExpression} AS target_key,md5(CAST(t AS TEXT)) AS target_hash
+    FROM "${targetSchema}"."${table}" t ORDER BY ${keyExpression} COLLATE "C"
+  </select>
+  <select id="lock" resultType="java.lang.String" flushCache="true" useCache="false">
+    SELECT pg_advisory_xact_lock(#{key})
+  </select>
+  <update id="lockTargets">LOCK TABLE ${qualifiedTables} IN SHARE ROW EXCLUSIVE MODE</update>
+  <select id="batch" resultType="com.shenzhenenergy.newplatform.migration.MigrationRows$Batch" useCache="false">
+      SELECT * FROM newplatform.migration_batch WHERE source_schema=#{sourceSchema} AND target_schema=#{targetSchema}
+  </select>
+  <insert id="insertBatch">
+      INSERT INTO
+      newplatform.migration_batch(id,source_instance,source_schema,target_schema,batch_status,source_hash,source_counts_json,target_hash,retained_fixtures_hash)
+    VALUES(#{row.id},#{row.sourceInstance},#{row.sourceSchema},#{row.targetSchema},#{row.batchStatus},#{row.sourceHash},#{row.sourceCountsJson},#{row.targetHash},#{row.retainedFixturesHash})
+  </insert>
+  <update id="checkpoint">
+      UPDATE newplatform.migration_batch SET
+      target_hash=#{targetHash},batch_status=#{batchStatus},error_code=#{errorCode},updated_at=CURRENT_TIMESTAMP WHERE
+      id=#{batchId}
+  </update>
+  <select id="completedSources" resultType="com.shenzhenenergy.newplatform.migration.MigrationRows$Item" useCache="false">
+      SELECT * FROM newplatform.migration_item WHERE batch_id=#{batchId} AND mapping_scope='SOURCE' AND result IN
+      ('APPLIED','RETAINED','RETAINED_FIXTURE') ORDER BY source_kind,source_id
+  </select>
+  <select id="completedKinds" resultType="java.lang.String" useCache="false">
+      SELECT source_kind FROM newplatform.migration_item WHERE batch_id=#{batchId} AND mapping_scope='KIND' AND
+      result='APPLIED' ORDER BY source_kind
+  </select>
+  <select id="targetItems" resultType="com.shenzhenenergy.newplatform.migration.MigrationRows$Item" useCache="false">
+      SELECT * FROM newplatform.migration_item WHERE batch_id=#{batchId} AND mapping_scope='KIND_TARGET' AND
+      result='APPLIED' ORDER BY source_kind,mapping_key
+  </select>
+  <insert id="insertItem">
+      INSERT INTO
+      newplatform.migration_item(batch_id,source_kind,source_id,mapping_scope,mapping_key,source_version,source_hash,source_status_cd,
+      target_table,target_id,relation_key,target_hash,result,error_code,error_type,sql_state,retention_reason,provenance)
+    VALUES(#{row.batchId},#{row.sourceKind},#{row.sourceId},#{row.mappingScope},#{row.mappingKey},#{row.sourceVersion},#{row.sourceHash},#{row.sourceStatusCd},
+      #{row.targetTable},#{row.targetId},#{row.relationKey},#{row.targetHash},#{row.result},#{row.errorCode},#{row.errorType},#{row.sqlState},#{row.retentionReason},#{row.provenance})
+  </insert>
+</mapper>

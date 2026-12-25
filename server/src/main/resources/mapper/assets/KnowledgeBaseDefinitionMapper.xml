@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.KnowledgeBaseDefinitionMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$KnowledgeBaseDefinition">
+    <result column="revision_id" property="revisionId" />
+      <result column="policy_resource_id" property="policyResourceId"/>
+      <result column="policy_type" property="policyType"/>
+      <result column="project_id" property="projectId"/>
+    <result column="embedding_model_id" property="embeddingModelId" />
+    <result column="rerank_model_id" property="rerankModelId" />
+    <result column="vision_model_id" property="visionModelId" />
+    <result column="ocr_model_id" property="ocrModelId" />
+    <result column="chunk_size" property="chunkSize" />
+    <result column="chunk_overlap" property="chunkOverlap" />
+      <result column="chunk_strategy" property="chunkStrategy"/>
+      <result column="parent_chunk_size" property="parentChunkSize"/>
+      <result column="vector_mode" property="vectorMode"/>
+      <result column="vector_type" property="vectorType"/>
+      <result column="custom_vector_endpoint" property="customVectorEndpoint"/>
+      <result column="custom_vector_credential_ref" property="customVectorCredentialRef"/>
+    <result column="vector_endpoint" property="vectorEndpoint" />
+    <result column="vector_credential_ref" property="vectorCredentialRef" />
+    <result column="retrieval_mode" property="retrievalMode" />
+    <result column="parser_options" property="parserOptions" />
+    <result column="keyword_fallback" property="keywordFallback" />
+    <result column="ocr_max_pages" property="ocrMaxPages" />
+    <result column="configured_fields" property="configuredFields" />
+    <result column="blank_references" property="blankReferences" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        revision_id,policy_resource_id,policy_type,project_id,embedding_model_id,rerank_model_id,vision_model_id,ocr_model_id,chunk_size,chunk_overlap,chunk_strategy,parent_chunk_size,vector_mode,vector_type,custom_vector_endpoint,custom_vector_credential_ref,vector_endpoint,vector_credential_ref,retrieval_mode,parser_options,keyword_fallback,ocr_max_pages,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.knowledge_base_definition WHERE revision_id=#{revisionId}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.knowledge_base_definition
+        (revision_id,policy_resource_id,policy_type,project_id,embedding_model_id,rerank_model_id,vision_model_id,ocr_model_id,chunk_size,chunk_overlap,chunk_strategy,parent_chunk_size,vector_mode,vector_type,custom_vector_endpoint,custom_vector_credential_ref,vector_endpoint,vector_credential_ref,retrieval_mode,parser_options,keyword_fallback,ocr_max_pages,configured_fields,blank_references,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.revisionId},#{row.policyResourceId},#{row.policyType},#{row.projectId},#{row.embeddingModelId},#{row.rerankModelId},#{row.visionModelId},#{row.ocrModelId},#{row.chunkSize},#{row.chunkOverlap},#{row.chunkStrategy},#{row.parentChunkSize},#{row.vectorMode},#{row.vectorType},#{row.customVectorEndpoint},#{row.customVectorCredentialRef},#{row.vectorEndpoint},#{row.vectorCredentialRef},#{row.retrievalMode},#{row.parserOptions},#{row.keywordFallback},#{row.ocrMaxPages},#{row.configuredFields},#{row.blankReferences},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.knowledge_base_definition SET
+        policy_resource_id=#{row.policyResourceId},policy_type=#{row.policyType},project_id=#{row.projectId},embedding_model_id=#{row.embeddingModelId},rerank_model_id=#{row.rerankModelId},vision_model_id=#{row.visionModelId},ocr_model_id=#{row.ocrModelId},chunk_size=#{row.chunkSize},chunk_overlap=#{row.chunkOverlap},chunk_strategy=#{row.chunkStrategy},parent_chunk_size=#{row.parentChunkSize},vector_mode=#{row.vectorMode},vector_type=#{row.vectorType},custom_vector_endpoint=#{row.customVectorEndpoint},custom_vector_credential_ref=#{row.customVectorCredentialRef},vector_endpoint=#{row.vectorEndpoint},vector_credential_ref=#{row.vectorCredentialRef},retrieval_mode=#{row.retrievalMode},parser_options=#{row.parserOptions},keyword_fallback=#{row.keywordFallback},ocr_max_pages=#{row.ocrMaxPages},configured_fields=#{row.configuredFields},blank_references=#{row.blankReferences},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND row_version=#{expectedVersion}
+    </update>
+    <select id="findForRevisions" resultMap="row">SELECT
+        revision_id,policy_resource_id,policy_type,project_id,embedding_model_id,rerank_model_id,vision_model_id,ocr_model_id,chunk_size,chunk_overlap,chunk_strategy,parent_chunk_size,vector_mode,vector_type,custom_vector_endpoint,custom_vector_credential_ref,vector_endpoint,vector_credential_ref,retrieval_mode,parser_options,keyword_fallback,ocr_max_pages,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.knowledge_base_definition WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+</mapper>

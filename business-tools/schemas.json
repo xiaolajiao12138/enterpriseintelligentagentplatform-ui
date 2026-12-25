@@ -1,0 +1,172 @@
+{
+  "energy_metrics": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "operation"
+    ],
+    "properties": {
+      "operation": {
+        "type": "string",
+        "enum": [
+          "generation",
+          "capacity_factor",
+          "emissions",
+          "convert"
+        ],
+        "description": "选择发电量、容量因子、排放量或能量换算"
+      },
+      "capacity_mw": {
+        "type": "number",
+        "minimum": 0,
+        "description": "装机容量，MW；计算容量因子时须大于0"
+      },
+      "utilization_hours": {
+        "type": "number",
+        "minimum": 0,
+        "description": "等效利用小时数，h"
+      },
+      "generation_mwh": {
+        "type": "number",
+        "minimum": 0,
+        "description": "给定期间实际发电量，MWh"
+      },
+      "period_hours": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "default": 8760,
+        "description": "容量因子统计期间小时数，缺省8760；显式值优先"
+      },
+      "electricity_mwh": {
+        "type": "number",
+        "minimum": 0,
+        "description": "需要核算排放的电量，MWh"
+      },
+      "emission_factor_tco2_per_mwh": {
+        "type": "number",
+        "minimum": 0,
+        "description": "用户明确提供的排放因子，tCO2/MWh；无默认值"
+      },
+      "amount": {
+        "type": "number",
+        "minimum": 0,
+        "description": "待换算的能量数值"
+      },
+      "from_unit": {
+        "type": "string",
+        "enum": [
+          "kWh",
+          "MWh",
+          "GWh",
+          "MJ",
+          "GJ"
+        ],
+        "description": "原能量单位，大小写固定"
+      },
+      "to_unit": {
+        "type": "string",
+        "enum": [
+          "kWh",
+          "MWh",
+          "GWh",
+          "MJ",
+          "GJ"
+        ],
+        "description": "目标能量单位，大小写固定"
+      }
+    },
+    "oneOf": [
+      {
+        "properties": {
+          "operation": {
+            "const": "generation"
+          }
+        },
+        "required": [
+          "capacity_mw",
+          "utilization_hours"
+        ]
+      },
+      {
+        "properties": {
+          "operation": {
+            "const": "capacity_factor"
+          },
+          "capacity_mw": {
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "capacity_mw",
+          "generation_mwh"
+        ]
+      },
+      {
+        "properties": {
+          "operation": {
+            "const": "emissions"
+          }
+        },
+        "required": [
+          "electricity_mwh",
+          "emission_factor_tco2_per_mwh"
+        ]
+      },
+      {
+        "properties": {
+          "operation": {
+            "const": "convert"
+          }
+        },
+        "required": [
+          "amount",
+          "from_unit",
+          "to_unit"
+        ]
+      }
+    ]
+  },
+  "investment_analysis": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "initial_investment",
+      "annual_cash_flows",
+      "discount_rate"
+    ],
+    "properties": {
+      "initial_investment": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "description": "第0期初始投资额，填正数"
+      },
+      "annual_cash_flows": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "number"
+        },
+        "description": "按年份顺序的年末净现金流，可正可负；不包含初始投资，末期额外残值另填"
+      },
+      "discount_rate": {
+        "type": "number",
+        "exclusiveMinimum": -1,
+        "description": "小数折现率，如8%填写0.08，须大于-1"
+      },
+      "salvage_value": {
+        "type": "number",
+        "default": 0,
+        "description": "最后一年的额外残值，可正可负；缺省0，避免与末期现金流重复计入"
+      },
+      "unit": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S",
+        "default": "万元",
+        "description": "所有输入和输出金额使用同一单位，缺省万元，不换汇"
+      }
+    }
+  }
+}

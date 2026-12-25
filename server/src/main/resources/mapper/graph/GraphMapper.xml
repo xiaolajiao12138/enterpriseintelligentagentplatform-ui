@@ -1,0 +1,515 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.graph.GraphMapper">
+  <resultMap id="SourceResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$SourceRow">
+    <id property="id" column="id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="sourceKind" column="source_kind"/>
+    <result property="originId" column="origin_id"/>
+    <result property="documentId" column="document_id"/>
+    <result property="originResourceId" column="origin_resource_id"/>
+    <result property="contentText" column="content_text"/>
+    <result property="contentHash" column="content_hash"/>
+    <result property="sourceVersion" column="source_version"/>
+    <result property="sourceCreatedAt" column="source_created_at"/>
+    <result property="sourceCreatedAtIso" column="source_created_at_iso"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findSource" resultMap="SourceResult">SELECT id, graph_resource_id, owner_principal_id, source_kind,
+        origin_id, document_id, origin_resource_id, content_text, content_hash, source_version, source_created_at,
+        source_created_at_iso, status_cd, row_version, created_at, updated_at FROM newplatform.graph_source WHERE
+        id=#{id}
+    </select>
+    <select id="listSources" resultMap="SourceResult">SELECT id, graph_resource_id, owner_principal_id, source_kind,
+        origin_id, document_id, origin_resource_id, content_text, content_hash, source_version, source_created_at,
+        source_created_at_iso, status_cd, row_version, created_at, updated_at FROM newplatform.graph_source WHERE
+        status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="sourceKind != null">AND source_kind=#{sourceKind}</if>
+        <if test="contentHash != null">AND content_hash=#{contentHash}</if>
+        <if test="sourceId != null">AND origin_id=#{sourceId}</if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertSource">INSERT INTO newplatform.graph_source (id, graph_resource_id, owner_principal_id,
+        source_kind, origin_id, document_id, origin_resource_id, content_text, content_hash, source_version,
+        source_created_at, source_created_at_iso, status_cd, row_version, created_at, updated_at) VALUES (#{id},
+        #{graphResourceId}, #{ownerPrincipalId}, #{sourceKind}, #{originId}, #{documentId}, #{originResourceId},
+        #{contentText}, #{contentHash}, #{sourceVersion}, #{sourceCreatedAt,jdbcType=TIMESTAMP}, #{sourceCreatedAtIso},
+        #{statusCd}, #{version}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateSource">UPDATE newplatform.graph_source SET graph_resource_id=#{row.graphResourceId},
+        owner_principal_id=#{row.ownerPrincipalId}, source_kind=#{row.sourceKind}, origin_id=#{row.originId},
+        document_id=#{row.documentId}, origin_resource_id=#{row.originResourceId}, content_text=#{row.contentText},
+        content_hash=#{row.contentHash}, source_version=#{row.sourceVersion},
+        source_created_at=#{row.sourceCreatedAt,jdbcType=TIMESTAMP}, source_created_at_iso=#{row.sourceCreatedAtIso},
+        status_cd=#{row.statusCd}, row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteSource">UPDATE newplatform.graph_source SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="SnapshotResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$SnapshotRow">
+    <id property="id" column="id"/>
+    <result property="documentId" column="document_id"/>
+    <result property="sourceId" column="source_id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="sourceVersion" column="source_version"/>
+    <result property="fileId" column="file_id"/>
+    <result property="generationId" column="generation_id"/>
+    <result property="originalGenerationId" column="original_generation_id"/>
+    <result property="contentHash" column="content_hash"/>
+    <result property="snapshotState" column="snapshot_state"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findSnapshot" resultMap="SnapshotResult">SELECT id, document_id, source_id, graph_resource_id,
+        source_version, file_id, generation_id, original_generation_id, content_hash, snapshot_state, status_cd,
+        row_version, created_at, updated_at FROM newplatform.graph_source_snapshot WHERE id=#{id}
+    </select>
+    <select id="listSnapshots" resultMap="SnapshotResult">SELECT id, document_id, source_id, graph_resource_id,
+        source_version, file_id, generation_id, original_generation_id, content_hash, snapshot_state, status_cd,
+        row_version, created_at, updated_at FROM newplatform.graph_source_snapshot WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="sourceId != null">AND source_id=#{sourceId}</if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertSnapshot">INSERT INTO newplatform.graph_source_snapshot (id, document_id, source_id,
+        graph_resource_id, source_version, file_id, generation_id, original_generation_id, content_hash, snapshot_state,
+        status_cd, row_version, created_at, updated_at) VALUES (#{id}, #{documentId}, #{sourceId}, #{graphResourceId},
+        #{sourceVersion}, #{fileId}, #{generationId}, #{originalGenerationId}, #{contentHash}, #{snapshotState},
+        #{statusCd}, #{version}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateSnapshot">UPDATE newplatform.graph_source_snapshot SET document_id=#{row.documentId},
+        source_id=#{row.sourceId}, graph_resource_id=#{row.graphResourceId}, source_version=#{row.sourceVersion},
+        file_id=#{row.fileId}, generation_id=#{row.generationId}, original_generation_id=#{row.originalGenerationId},
+        content_hash=#{row.contentHash}, snapshot_state=#{row.snapshotState}, status_cd=#{row.statusCd},
+        row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteSnapshot">UPDATE newplatform.graph_source_snapshot SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="ExtractionResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$ExtractionRow">
+    <id property="id" column="id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="extractionStatus" column="extraction_status"/>
+    <result property="modelResourceId" column="model_resource_id"/>
+    <result property="modelRevisionId" column="model_revision_id"/>
+    <result property="modelVersion" column="model_version"/>
+    <result property="executionRef" column="execution_ref"/>
+    <result property="sourceHash" column="source_hash"/>
+    <result property="startedAt" column="started_at"/>
+    <result property="completedAt" column="completed_at"/>
+    <result property="errorCode" column="error_code"/>
+    <result property="errorMessage" column="error_message"/>
+    <result property="legacyFailureShape" column="legacy_failure_shape"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="projectionFields" column="projection_fields"/>
+    <result property="sourceCreatedAtText" column="source_created_at_text"/>
+    <result property="sourceCompletedAtText" column="source_completed_at_text"/>
+  </resultMap>
+    <select id="findExtraction" resultMap="ExtractionResult">SELECT id, projection_fields, source_created_at_text,
+        source_completed_at_text, graph_resource_id, owner_principal_id, extraction_status, model_resource_id,
+        model_revision_id, model_version, execution_ref, source_hash, started_at, completed_at, error_code,
+        error_message, legacy_failure_shape, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_extraction WHERE id=#{id}
+    </select>
+    <select id="listExtractions" resultMap="ExtractionResult">SELECT id, projection_fields, source_created_at_text,
+        source_completed_at_text, graph_resource_id, owner_principal_id, extraction_status, model_resource_id,
+        model_revision_id, model_version, execution_ref, source_hash, started_at, completed_at, error_code,
+        error_message, legacy_failure_shape, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_extraction WHERE status_cd='VALID' <if test="resourceId != null">AND
+            graph_resource_id=#{resourceId}
+        </if> ORDER BY created_at,id
+    </select>
+    <insert id="insertExtraction">INSERT INTO newplatform.graph_extraction (id, projection_fields,
+        source_created_at_text, source_completed_at_text, graph_resource_id, owner_principal_id, extraction_status,
+        model_resource_id, model_revision_id, model_version, execution_ref, source_hash, started_at, completed_at,
+        error_code, error_message, legacy_failure_shape, status_cd, row_version, created_at, updated_at) VALUES (#{id},
+        #{projectionFields}, #{sourceCreatedAtText}, #{sourceCompletedAtText}, #{graphResourceId}, #{ownerPrincipalId},
+        #{extractionStatus}, #{modelResourceId}, #{modelRevisionId}, #{modelVersion}, #{executionRef}, #{sourceHash},
+        #{startedAt,jdbcType=TIMESTAMP}, #{completedAt,jdbcType=TIMESTAMP}, #{errorCode}, #{errorMessage},
+        #{legacyFailureShape}, #{statusCd}, #{version}, #{createdAt,jdbcType=TIMESTAMP},
+        #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateExtraction">UPDATE newplatform.graph_extraction SET projection_fields=#{row.projectionFields},
+        source_created_at_text=#{row.sourceCreatedAtText}, source_completed_at_text=#{row.sourceCompletedAtText},
+        graph_resource_id=#{row.graphResourceId}, owner_principal_id=#{row.ownerPrincipalId},
+        extraction_status=#{row.extractionStatus}, model_resource_id=#{row.modelResourceId},
+        model_revision_id=#{row.modelRevisionId}, model_version=#{row.modelVersion}, execution_ref=#{row.executionRef},
+        source_hash=#{row.sourceHash}, started_at=#{row.startedAt,jdbcType=TIMESTAMP},
+        completed_at=#{row.completedAt,jdbcType=TIMESTAMP}, error_code=#{row.errorCode},
+        error_message=#{row.errorMessage}, legacy_failure_shape=#{row.legacyFailureShape}, status_cd=#{row.statusCd},
+        row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteExtraction">UPDATE newplatform.graph_extraction SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="EntityResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$EntityRow">
+    <id property="id" column="id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="name" column="name"/>
+    <result property="entityType" column="entity_type"/>
+    <result property="propertiesJson" column="properties_json"/>
+    <result property="extractionId" column="extraction_id"/>
+    <result property="entityVersion" column="entity_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findEntity" resultMap="EntityResult">SELECT id, graph_resource_id, owner_principal_id, name,
+        entity_type, properties_json, extraction_id, entity_version, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_entity WHERE id=#{id}
+    </select>
+    <select id="listEntitys" resultMap="EntityResult">SELECT id, graph_resource_id, owner_principal_id, name,
+        entity_type, properties_json, extraction_id, entity_version, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_entity WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="entityName != null and entityName != ''">AND POSITION(LOWER(#{entityName}) IN LOWER(name)) &gt; 0</if>
+        <if test="entityType != null and entityType != ''">AND entity_type=#{entityType}</if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertEntity">INSERT INTO newplatform.graph_entity (id, graph_resource_id, owner_principal_id, name,
+        entity_type, properties_json, extraction_id, entity_version, status_cd, row_version, created_at, updated_at)
+        VALUES (#{id}, #{graphResourceId}, #{ownerPrincipalId}, #{name}, #{entityType}, #{propertiesJson},
+        #{extractionId}, #{entityVersion}, #{statusCd}, #{version}, #{createdAt,jdbcType=TIMESTAMP},
+        #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateEntity">UPDATE newplatform.graph_entity SET graph_resource_id=#{row.graphResourceId},
+        owner_principal_id=#{row.ownerPrincipalId}, name=#{row.name}, entity_type=#{row.entityType},
+        properties_json=#{row.propertiesJson}, extraction_id=#{row.extractionId}, entity_version=#{row.entityVersion},
+        status_cd=#{row.statusCd}, row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteEntity">UPDATE newplatform.graph_entity SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="EntityVersionResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$EntityVersionRow">
+    <id property="id" column="id"/>
+    <result property="entityId" column="entity_id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="versionNo" column="version_no"/>
+    <result property="name" column="name"/>
+    <result property="entityType" column="entity_type"/>
+    <result property="propertiesJson" column="properties_json"/>
+    <result property="extractionId" column="extraction_id"/>
+    <result property="archived" column="archived"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findEntityVersion" resultMap="EntityVersionResult">SELECT id, entity_id, graph_resource_id,
+        owner_principal_id, version_no, name, entity_type, properties_json, extraction_id, archived, status_cd,
+        row_version, created_at, updated_at FROM newplatform.graph_entity_version WHERE id=#{id}
+    </select>
+    <select id="listEntityVersions" resultMap="EntityVersionResult">SELECT id, entity_id, graph_resource_id,
+        owner_principal_id, version_no, name, entity_type, properties_json, extraction_id, archived, status_cd,
+        row_version, created_at, updated_at FROM newplatform.graph_entity_version WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="entityName != null and entityName != ''">AND POSITION(LOWER(#{entityName}) IN LOWER(name)) &gt; 0</if>
+        <if test="entityType != null and entityType != ''">AND entity_type=#{entityType}</if>
+        <if test="entityId != null">AND entity_id=#{entityId}</if>
+        <if test="versionNo != null">AND version_no=#{versionNo}</if>
+        <if test="archivedOnly != null and archivedOnly">AND archived=TRUE</if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertEntityVersion">INSERT INTO newplatform.graph_entity_version (id, entity_id, graph_resource_id,
+        owner_principal_id, version_no, name, entity_type, properties_json, extraction_id, archived, status_cd,
+        row_version, created_at, updated_at) VALUES (#{id}, #{entityId}, #{graphResourceId}, #{ownerPrincipalId},
+        #{versionNo}, #{name}, #{entityType}, #{propertiesJson}, #{extractionId}, #{archived}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateEntityVersion">UPDATE newplatform.graph_entity_version SET entity_id=#{row.entityId},
+        graph_resource_id=#{row.graphResourceId}, owner_principal_id=#{row.ownerPrincipalId},
+        version_no=#{row.versionNo}, name=#{row.name}, entity_type=#{row.entityType},
+        properties_json=#{row.propertiesJson}, extraction_id=#{row.extractionId}, archived=#{row.archived},
+        status_cd=#{row.statusCd}, row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteEntityVersion">UPDATE newplatform.graph_entity_version SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="RelationResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$RelationRow">
+    <id property="id" column="id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="fromEntityId" column="from_entity_id"/>
+    <result property="toEntityId" column="to_entity_id"/>
+    <result property="name" column="name"/>
+    <result property="relationType" column="relation_type"/>
+    <result property="propertiesJson" column="properties_json"/>
+    <result property="extractionId" column="extraction_id"/>
+    <result property="relationVersion" column="relation_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findRelation" resultMap="RelationResult">SELECT id, graph_resource_id, owner_principal_id,
+        from_entity_id, to_entity_id, name, relation_type, properties_json, extraction_id, relation_version, status_cd,
+        row_version, created_at, updated_at FROM newplatform.graph_relation WHERE id=#{id}
+    </select>
+    <select id="listRelations" resultMap="RelationResult">SELECT id, graph_resource_id, owner_principal_id,
+        from_entity_id, to_entity_id, name, relation_type, properties_json, extraction_id, relation_version, status_cd,
+        row_version, created_at, updated_at FROM newplatform.graph_relation WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="endpointId != null">AND (from_entity_id=#{endpointId} OR to_entity_id=#{endpointId})</if>
+        <if test="relationName != null and relationName != ''">AND POSITION(LOWER(#{relationName}) IN
+            LOWER(COALESCE(name,relation_type))) &gt; 0
+        </if>
+        <if test="relationType != null and relationType != ''">AND relation_type=#{relationType}</if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertRelation">INSERT INTO newplatform.graph_relation (id, graph_resource_id, owner_principal_id,
+        from_entity_id, to_entity_id, name, relation_type, properties_json, extraction_id, relation_version, status_cd,
+        row_version, created_at, updated_at) VALUES (#{id}, #{graphResourceId}, #{ownerPrincipalId}, #{fromEntityId},
+        #{toEntityId}, #{name}, #{relationType}, #{propertiesJson}, #{extractionId}, #{relationVersion}, #{statusCd},
+        #{version}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateRelation">UPDATE newplatform.graph_relation SET graph_resource_id=#{row.graphResourceId},
+        owner_principal_id=#{row.ownerPrincipalId}, from_entity_id=#{row.fromEntityId}, to_entity_id=#{row.toEntityId},
+        name=#{row.name}, relation_type=#{row.relationType}, properties_json=#{row.propertiesJson},
+        extraction_id=#{row.extractionId}, relation_version=#{row.relationVersion}, status_cd=#{row.statusCd},
+        row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteRelation">UPDATE newplatform.graph_relation SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="RelationVersionResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$RelationVersionRow">
+    <id property="id" column="id"/>
+    <result property="relationId" column="relation_id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="versionNo" column="version_no"/>
+    <result property="fromEntityId" column="from_entity_id"/>
+    <result property="toEntityId" column="to_entity_id"/>
+    <result property="name" column="name"/>
+    <result property="relationType" column="relation_type"/>
+    <result property="propertiesJson" column="properties_json"/>
+    <result property="extractionId" column="extraction_id"/>
+    <result property="archived" column="archived"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findRelationVersion" resultMap="RelationVersionResult">SELECT id, relation_id, graph_resource_id,
+        owner_principal_id, version_no, from_entity_id, to_entity_id, name, relation_type, properties_json,
+        extraction_id, archived, status_cd, row_version, created_at, updated_at FROM newplatform.graph_relation_version
+        WHERE id=#{id}
+    </select>
+    <select id="listRelationVersions" resultMap="RelationVersionResult">SELECT id, relation_id, graph_resource_id,
+        owner_principal_id, version_no, from_entity_id, to_entity_id, name, relation_type, properties_json,
+        extraction_id, archived, status_cd, row_version, created_at, updated_at FROM newplatform.graph_relation_version
+        WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="relationName != null and relationName != ''">AND POSITION(LOWER(#{relationName}) IN
+            LOWER(COALESCE(name,relation_type))) &gt; 0
+        </if>
+        <if test="relationType != null and relationType != ''">AND relation_type=#{relationType}</if>
+        <if test="relationId != null">AND relation_id=#{relationId}</if>
+        <if test="versionNo != null">AND version_no=#{versionNo}</if>
+        <if test="archivedOnly != null and archivedOnly">AND archived=TRUE</if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertRelationVersion">INSERT INTO newplatform.graph_relation_version (id, relation_id,
+        graph_resource_id, owner_principal_id, version_no, from_entity_id, to_entity_id, name, relation_type,
+        properties_json, extraction_id, archived, status_cd, row_version, created_at, updated_at) VALUES (#{id},
+        #{relationId}, #{graphResourceId}, #{ownerPrincipalId}, #{versionNo}, #{fromEntityId}, #{toEntityId}, #{name},
+        #{relationType}, #{propertiesJson}, #{extractionId}, #{archived}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateRelationVersion">UPDATE newplatform.graph_relation_version SET relation_id=#{row.relationId},
+        graph_resource_id=#{row.graphResourceId}, owner_principal_id=#{row.ownerPrincipalId},
+        version_no=#{row.versionNo}, from_entity_id=#{row.fromEntityId}, to_entity_id=#{row.toEntityId},
+        name=#{row.name}, relation_type=#{row.relationType}, properties_json=#{row.propertiesJson},
+        extraction_id=#{row.extractionId}, archived=#{row.archived}, status_cd=#{row.statusCd},
+        row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteRelationVersion">UPDATE newplatform.graph_relation_version SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="EntitySourceResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$EntitySourceRow">
+    <id property="id" column="id"/>
+    <result property="entityId" column="entity_id"/>
+    <result property="entityVersion" column="entity_version"/>
+    <result property="sourceSnapshotId" column="source_snapshot_id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ordinal" column="ordinal"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findEntitySource" resultMap="EntitySourceResult">SELECT id, entity_id, entity_version,
+        source_snapshot_id, graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_entity_source WHERE id=#{id}
+    </select>
+    <select id="listEntitySources" resultMap="EntitySourceResult">SELECT id, entity_id, entity_version,
+        source_snapshot_id, graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_entity_source WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="entityId != null">AND entity_id=#{entityId}</if>
+        <if test="entityVersion != null">AND entity_version=#{entityVersion}</if>
+        ORDER BY ordinal,id
+    </select>
+    <insert id="insertEntitySource">INSERT INTO newplatform.graph_entity_source (id, entity_id, entity_version,
+        source_snapshot_id, graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at) VALUES (#{id},
+        #{entityId}, #{entityVersion}, #{sourceSnapshotId}, #{graphResourceId}, #{ordinal}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateEntitySource">UPDATE newplatform.graph_entity_source SET entity_id=#{row.entityId},
+        entity_version=#{row.entityVersion}, source_snapshot_id=#{row.sourceSnapshotId},
+        graph_resource_id=#{row.graphResourceId}, ordinal=#{row.ordinal}, status_cd=#{row.statusCd},
+        row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteEntitySource">UPDATE newplatform.graph_entity_source SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="RelationSourceResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$RelationSourceRow">
+    <id property="id" column="id"/>
+    <result property="relationId" column="relation_id"/>
+    <result property="relationVersion" column="relation_version"/>
+    <result property="sourceSnapshotId" column="source_snapshot_id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ordinal" column="ordinal"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findRelationSource" resultMap="RelationSourceResult">SELECT id, relation_id, relation_version,
+        source_snapshot_id, graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_relation_source WHERE id=#{id}
+    </select>
+    <select id="listRelationSources" resultMap="RelationSourceResult">SELECT id, relation_id, relation_version,
+        source_snapshot_id, graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_relation_source WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="relationId != null">AND relation_id=#{relationId}</if>
+        <if test="relationVersion != null">AND relation_version=#{relationVersion}</if>
+        ORDER BY ordinal,id
+    </select>
+    <insert id="insertRelationSource">INSERT INTO newplatform.graph_relation_source (id, relation_id, relation_version,
+        source_snapshot_id, graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at) VALUES (#{id},
+        #{relationId}, #{relationVersion}, #{sourceSnapshotId}, #{graphResourceId}, #{ordinal}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateRelationSource">UPDATE newplatform.graph_relation_source SET relation_id=#{row.relationId},
+        relation_version=#{row.relationVersion}, source_snapshot_id=#{row.sourceSnapshotId},
+        graph_resource_id=#{row.graphResourceId}, ordinal=#{row.ordinal}, status_cd=#{row.statusCd},
+        row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteRelationSource">UPDATE newplatform.graph_relation_source SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="ExtractionSourceResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$ExtractionSourceRow">
+    <id property="id" column="id"/>
+    <result property="extractionId" column="extraction_id"/>
+    <result property="sourceSnapshotId" column="source_snapshot_id"/>
+    <result property="graphResourceId" column="graph_resource_id"/>
+    <result property="ordinal" column="ordinal"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findExtractionSource" resultMap="ExtractionSourceResult">SELECT id, extraction_id, source_snapshot_id,
+        graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_extraction_source WHERE id=#{id}
+    </select>
+    <select id="listExtractionSources" resultMap="ExtractionSourceResult">SELECT id, extraction_id, source_snapshot_id,
+        graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at FROM
+        newplatform.graph_extraction_source WHERE status_cd='VALID'
+        <if test="resourceId != null">AND graph_resource_id=#{resourceId}</if>
+        <if test="extractionId != null">AND extraction_id=#{extractionId}</if>
+        ORDER BY ordinal,id
+    </select>
+    <insert id="insertExtractionSource">INSERT INTO newplatform.graph_extraction_source (id, extraction_id,
+        source_snapshot_id, graph_resource_id, ordinal, status_cd, row_version, created_at, updated_at) VALUES (#{id},
+        #{extractionId}, #{sourceSnapshotId}, #{graphResourceId}, #{ordinal}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateExtractionSource">UPDATE newplatform.graph_extraction_source SET
+        extraction_id=#{row.extractionId}, source_snapshot_id=#{row.sourceSnapshotId},
+        graph_resource_id=#{row.graphResourceId}, ordinal=#{row.ordinal}, status_cd=#{row.statusCd},
+        row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteExtractionSource">UPDATE newplatform.graph_extraction_source SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <select id="findEntityVersionByNumber" resultMap="EntityVersionResult">SELECT * FROM
+        newplatform.graph_entity_version WHERE entity_id=#{objectId} AND version_no=#{versionNo}
+    </select>
+    <update id="rekeyEntityVersion">UPDATE newplatform.graph_entity_version SET id=#{id} WHERE id=#{oldId}</update>
+    <select id="findRelationVersionByNumber" resultMap="RelationVersionResult">SELECT * FROM
+        newplatform.graph_relation_version WHERE relation_id=#{objectId} AND version_no=#{versionNo}
+    </select>
+    <update id="rekeyRelationVersion">UPDATE newplatform.graph_relation_version SET id=#{id} WHERE id=#{oldId}</update>
+
+  <!-- 两类归档在同一SQL中合并，任何不可见来源都会在count和LIMIT之前排除版本。 -->
+  <sql id="CatalogVersionUnion">
+    WITH catalog_versions AS (
+      SELECT 'ENTITY' AS version_kind,id,entity_id AS object_id,graph_resource_id,version_no,name,entity_type AS object_type,created_at
+      FROM newplatform.graph_entity_version WHERE graph_resource_id=#{resourceId} AND status_cd='VALID' AND
+      archived=TRUE
+      UNION ALL
+      SELECT 'RELATION' AS version_kind,id,relation_id AS object_id,graph_resource_id,version_no,name,relation_type AS object_type,created_at
+      FROM newplatform.graph_relation_version WHERE graph_resource_id=#{resourceId} AND status_cd='VALID' AND
+      archived=TRUE
+    ), catalog_sources AS (
+      SELECT 'ENTITY' AS version_kind,entity_id AS object_id,entity_version AS version_no,source_snapshot_id
+      FROM newplatform.graph_entity_source WHERE graph_resource_id=#{resourceId} AND status_cd='VALID'
+      UNION ALL
+      SELECT 'RELATION' AS version_kind,relation_id AS object_id,relation_version AS version_no,source_snapshot_id
+      FROM newplatform.graph_relation_source WHERE graph_resource_id=#{resourceId} AND status_cd='VALID'
+    )
+  </sql>
+  <sql id="CatalogVisibleVersionFilter">
+    NOT EXISTS (
+      SELECT 1 FROM catalog_sources l
+      LEFT JOIN newplatform.graph_source_snapshot snapshot ON snapshot.id=l.source_snapshot_id
+      LEFT JOIN newplatform.graph_source s ON s.id=snapshot.source_id
+      LEFT JOIN newplatform.kb_document d ON d.id=s.origin_id AND d.status_cd='VALID'
+      LEFT JOIN newplatform.graph_source t ON t.id=s.origin_id AND t.status_cd='VALID' AND t.source_kind='TEXT'
+      WHERE l.version_kind=v.version_kind AND l.object_id=v.object_id AND l.version_no=v.version_no
+        AND (s.id IS NULL OR COALESCE(d.knowledge_resource_id,t.graph_resource_id) IS NULL
+          <choose><when test="allowedResourceIds != null and !allowedResourceIds.isEmpty()">
+            OR COALESCE(d.knowledge_resource_id,t.graph_resource_id) NOT IN
+            <foreach collection="allowedResourceIds" item="allowed" open="(" close=")" separator=",">#{allowed}</foreach>
+          </when><otherwise>OR 1=1</otherwise></choose>)
+    )
+    <if test="q != null and q != ''"> AND POSITION(LOWER(#{q}) IN LOWER(COALESCE(v.name,'') || ' ' || COALESCE(v.object_type,''))) &gt; 0</if>
+  </sql>
+  <resultMap id="CatalogVersionRefResult" type="com.shenzhenenergy.newplatform.persistence.graph.GraphRows$VersionRef">
+    <id property="id" column="id"/><result property="versionKind" column="version_kind"/>
+  </resultMap>
+  <select id="queryGraphVersions" resultMap="CatalogVersionRefResult"><include refid="CatalogVersionUnion"/>
+    SELECT v.id,v.version_kind FROM catalog_versions v WHERE <include refid="CatalogVisibleVersionFilter"/>
+    <choose><when test="page != null">ORDER BY v.created_at DESC,v.id,v.version_kind LIMIT #{page.pageSize} OFFSET #{page.offset}</when>
+      <otherwise>ORDER BY v.created_at,v.id,v.version_kind</otherwise></choose>
+  </select>
+  <select id="countGraphVersions" resultType="long"><include refid="CatalogVersionUnion"/>
+    SELECT COUNT(*) FROM catalog_versions v WHERE <include refid="CatalogVisibleVersionFilter"/>
+  </select>
+</mapper>

@@ -1,0 +1,14 @@
+{
+  "interpreter": "python3",
+  "argumentOrder": [],
+  "argumentsSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["rows"],
+    "properties": {
+      "title": {"type": "string", "maxLength": 120},
+      "columns": {"type": "array", "items": {"type": "string"}, "maxItems": 100},
+      "rows": {"type": "array", "maxItems": 10000, "items": {"type": "object", "additionalProperties": {"type": ["string", "number", "boolean", "null"]}}}
+    }
+  }
+}

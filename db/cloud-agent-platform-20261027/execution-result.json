@@ -1,0 +1,60 @@
+{
+  "marker": "CLOUD_AGENT_PLATFORM_MISSING_TABLES_MIGRATED",
+  "committed": true,
+  "target": "146.235.216.231:5432/agent_platform",
+  "schema": "agent_platform",
+  "ddlSha256": "9b161317061681496ddeb6ad68172fcbc5bd76c507cb7d32b2f84647fa02c863",
+  "addedTables": [
+    "agent_news_article",
+    "agent_news_summary",
+    "agent_project_news_brief",
+    "crm_customer",
+    "crm_customer_bid_record",
+    "crm_customer_contact",
+    "crm_customer_financial",
+    "crm_customer_litigation",
+    "crm_customer_profile",
+    "crm_customer_relation"
+  ],
+  "addedSequences": [
+    "agent_news_article_id_seq",
+    "agent_news_summary_id_seq",
+    "agent_project_news_brief_id_seq",
+    "crm_customer_bid_record_id_seq",
+    "crm_customer_contact_id_seq",
+    "crm_customer_financial_id_seq",
+    "crm_customer_id_seq",
+    "crm_customer_litigation_id_seq",
+    "crm_customer_relation_id_seq"
+  ],
+  "tableCount": 61,
+  "sequenceCount": 48,
+  "existingDefinitionsUnchanged": true,
+  "newTableRowCounts": {
+    "agent_news_article": 0,
+    "agent_news_summary": 0,
+    "agent_project_news_brief": 0,
+    "crm_customer": 0,
+    "crm_customer_bid_record": 0,
+    "crm_customer_contact": 0,
+    "crm_customer_financial": 0,
+    "crm_customer_litigation": 0,
+    "crm_customer_profile": 0,
+    "crm_customer_relation": 0
+  },
+  "workingDirectory": "/Users/star/深能集团项目/code/Backend_Standard_Platform_AgentPlatform/newplatform",
+  "command": "/usr/bin/python3 -B -u db/cloud-agent-platform-20261027/apply_missing_tables.py --apply",
+  "exitCode": 0,
+  "verifiedAt": "2026-10-27T10:17:20+08:00",
+  "includeData": false,
+  "newColumnCount": 203,
+  "newConstraintCount": 31,
+  "newIndexCount": 28,
+  "totalIndexCount": 233,
+  "reviewEvidence": "review-result.json",
+  "artifactHashes": {
+    "missing-tables.sql": "9b161317061681496ddeb6ad68172fcbc5bd76c507cb7d32b2f84647fa02c863",
+    "schema_catalog.py": "1852337f8a00c3b89140d528da231047be0ebc1fbdf345a591bc996f9eef9bfe",
+    "apply_missing_tables.py": "5a40dfebfc30b20d9b42996bf6b7ef1a4ffe0f2b65f43e0fc7e815cd63e97ece"
+  }
+}

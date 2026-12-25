@@ -1,0 +1,25 @@
+# 共用参数和环境文件导入；业务环境参数分别保存在 local、experience、prod 文件。
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+    import: optional:application-local.yml
+---
+spring:
+  config:
+    activate:
+      on-profile: experience
+    import: optional:application-experience.yml
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+    import: optional:application-prod.yml

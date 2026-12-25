@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.ResourceMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$Resource">
+    <result column="id" property="id" />
+    <result column="record_resource_id" property="recordResourceId" />
+    <result column="resource_type" property="resourceType" />
+    <result column="owner_principal_id" property="ownerPrincipalId" />
+    <result column="owner_org_id" property="ownerOrgId" />
+    <result column="lifecycle_status" property="lifecycleStatus" />
+    <result column="published_revision_id" property="publishedRevisionId" />
+    <result column="published_version" property="publishedVersion" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        id,record_resource_id,resource_type,owner_principal_id,owner_org_id,lifecycle_status,published_revision_id,published_version,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_resource WHERE id=#{id}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.asset_resource
+        (id,record_resource_id,resource_type,owner_principal_id,owner_org_id,lifecycle_status,published_revision_id,published_version,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.recordResourceId},#{row.resourceType},#{row.ownerPrincipalId},#{row.ownerOrgId},#{row.lifecycleStatus},#{row.publishedRevisionId},#{row.publishedVersion},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.asset_resource SET
+        record_resource_id=#{row.recordResourceId},resource_type=#{row.resourceType},owner_principal_id=#{row.ownerPrincipalId},owner_org_id=#{row.ownerOrgId},lifecycle_status=#{row.lifecycleStatus},published_revision_id=#{row.publishedRevisionId},published_version=#{row.publishedVersion},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <select id="list" resultMap="row">SELECT
+        id,record_resource_id,resource_type,owner_principal_id,owner_org_id,lifecycle_status,published_revision_id,published_version,status_cd,row_version,created_at,updated_at
+        FROM newplatform.asset_resource WHERE status_cd='VALID' <if test="type != null and type != ''">AND
+            resource_type=#{type}
+        </if>
+        <if test="ownerId != null and ownerId != ''">AND owner_principal_id=#{ownerId}</if>
+        <if test="ids != null">
+            <choose>
+                <when test="ids.size() > 0">AND id IN
+                    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+                </when>
+                <otherwise>AND 1=0</otherwise>
+            </choose>
+        </if>
+        ORDER BY created_at,id LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="importedResources" resultMap="row">SELECT * FROM newplatform.asset_resource ORDER BY id</select>
+</mapper>

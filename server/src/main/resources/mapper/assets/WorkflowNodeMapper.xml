@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.WorkflowNodeMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$WorkflowNode">
+    <result column="revision_id" property="revisionId" />
+    <result column="node_id" property="nodeId" />
+    <result column="node_type" property="nodeType" />
+    <result column="name" property="name" />
+    <result column="ordinal" property="ordinal" />
+    <result column="target_resource_id" property="targetResourceId" />
+    <result column="target_binding_key" property="targetBindingKey" />
+    <result column="override_model_id" property="overrideModelId" />
+    <result column="prompt_template" property="promptTemplate" />
+    <result column="timeout_seconds" property="timeoutSeconds" />
+    <result column="input_schema" property="inputSchema" />
+    <result column="output_schema" property="outputSchema" />
+    <result column="result_schema" property="resultSchema" />
+    <result column="input_mapping" property="inputMapping" />
+    <result column="argument_mapping" property="argumentMapping" />
+    <result column="condition_expression" property="conditionExpression" />
+    <result column="form_schema" property="formSchema" />
+    <result column="layout" property="layout" />
+    <result column="query_expression" property="queryExpression" />
+    <result column="input_expression" property="inputExpression" />
+    <result column="top_k_expression" property="topKExpression" />
+    <result column="start_id_expression" property="startIdExpression" />
+    <result column="end_id_expression" property="endIdExpression" />
+    <result column="max_depth_expression" property="maxDepthExpression" />
+    <result column="resource_parameter_id" property="resourceParameterId" />
+    <result column="agent_resource_id" property="agentResourceId" />
+    <result column="skill_resource_id" property="skillResourceId" />
+    <result column="tool_resource_id" property="toolResourceId" />
+    <result column="knowledge_resource_id" property="knowledgeResourceId" />
+    <result column="graph_resource_id" property="graphResourceId" />
+    <result column="human_prompt" property="humanPrompt" />
+    <result column="human_fields" property="humanFields" />
+    <result column="human_options" property="humanOptions" />
+    <result column="human_expires_at" property="humanExpiresAt" />
+    <result column="human_timeout_seconds" property="humanTimeoutSeconds" />
+    <result column="human_schema" property="humanSchema" />
+    <result column="strategy" property="strategy" />
+    <result column="expression_left" property="expressionLeft" />
+    <result column="expression_right" property="expressionRight" />
+    <result column="expression_op" property="expressionOp" />
+    <result column="node_fields" property="nodeFields" />
+    <result column="config_fields" property="configFields" />
+    <result column="blank_config_references" property="blankConfigReferences" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        revision_id,node_id,node_type,name,ordinal,target_resource_id,target_binding_key,override_model_id,prompt_template,timeout_seconds,input_schema,output_schema,result_schema,input_mapping,argument_mapping,condition_expression,form_schema,layout,query_expression,input_expression,top_k_expression,start_id_expression,end_id_expression,max_depth_expression,resource_parameter_id,agent_resource_id,skill_resource_id,tool_resource_id,knowledge_resource_id,graph_resource_id,human_prompt,human_fields,human_options,human_expires_at,human_timeout_seconds,human_schema,strategy,expression_left,expression_right,expression_op,node_fields,config_fields,blank_config_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_node WHERE revision_id=#{revisionId} AND node_id=#{nodeId}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.workflow_node
+        (revision_id,node_id,node_type,name,ordinal,target_resource_id,target_binding_key,override_model_id,prompt_template,timeout_seconds,input_schema,output_schema,result_schema,input_mapping,argument_mapping,condition_expression,form_schema,layout,query_expression,input_expression,top_k_expression,start_id_expression,end_id_expression,max_depth_expression,resource_parameter_id,agent_resource_id,skill_resource_id,tool_resource_id,knowledge_resource_id,graph_resource_id,human_prompt,human_fields,human_options,human_expires_at,human_timeout_seconds,human_schema,strategy,expression_left,expression_right,expression_op,node_fields,config_fields,blank_config_references,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.revisionId},#{row.nodeId},#{row.nodeType},#{row.name},#{row.ordinal},#{row.targetResourceId},#{row.targetBindingKey},#{row.overrideModelId},#{row.promptTemplate},#{row.timeoutSeconds},#{row.inputSchema},#{row.outputSchema},#{row.resultSchema},#{row.inputMapping},#{row.argumentMapping},#{row.conditionExpression},#{row.formSchema},#{row.layout},#{row.queryExpression},#{row.inputExpression},#{row.topKExpression},#{row.startIdExpression},#{row.endIdExpression},#{row.maxDepthExpression},#{row.resourceParameterId},#{row.agentResourceId},#{row.skillResourceId},#{row.toolResourceId},#{row.knowledgeResourceId},#{row.graphResourceId},#{row.humanPrompt},#{row.humanFields},#{row.humanOptions},#{row.humanExpiresAt},#{row.humanTimeoutSeconds},#{row.humanSchema},#{row.strategy},#{row.expressionLeft},#{row.expressionRight},#{row.expressionOp},#{row.nodeFields},#{row.configFields},#{row.blankConfigReferences},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.workflow_node SET
+        node_type=#{row.nodeType},name=#{row.name},ordinal=#{row.ordinal},target_resource_id=#{row.targetResourceId},target_binding_key=#{row.targetBindingKey},override_model_id=#{row.overrideModelId},prompt_template=#{row.promptTemplate},timeout_seconds=#{row.timeoutSeconds},input_schema=#{row.inputSchema},output_schema=#{row.outputSchema},result_schema=#{row.resultSchema},input_mapping=#{row.inputMapping},argument_mapping=#{row.argumentMapping},condition_expression=#{row.conditionExpression},form_schema=#{row.formSchema},layout=#{row.layout},query_expression=#{row.queryExpression},input_expression=#{row.inputExpression},top_k_expression=#{row.topKExpression},start_id_expression=#{row.startIdExpression},end_id_expression=#{row.endIdExpression},max_depth_expression=#{row.maxDepthExpression},resource_parameter_id=#{row.resourceParameterId},agent_resource_id=#{row.agentResourceId},skill_resource_id=#{row.skillResourceId},tool_resource_id=#{row.toolResourceId},knowledge_resource_id=#{row.knowledgeResourceId},graph_resource_id=#{row.graphResourceId},human_prompt=#{row.humanPrompt},human_fields=#{row.humanFields},human_options=#{row.humanOptions},human_expires_at=#{row.humanExpiresAt},human_timeout_seconds=#{row.humanTimeoutSeconds},human_schema=#{row.humanSchema},strategy=#{row.strategy},expression_left=#{row.expressionLeft},expression_right=#{row.expressionRight},expression_op=#{row.expressionOp},node_fields=#{row.nodeFields},config_fields=#{row.configFields},blank_config_references=#{row.blankConfigReferences},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND node_id=#{row.nodeId} AND row_version=#{expectedVersion}
+    </update>
+    <select id="list" resultMap="row">SELECT
+        revision_id,node_id,node_type,name,ordinal,target_resource_id,target_binding_key,override_model_id,prompt_template,timeout_seconds,input_schema,output_schema,result_schema,input_mapping,argument_mapping,condition_expression,form_schema,layout,query_expression,input_expression,top_k_expression,start_id_expression,end_id_expression,max_depth_expression,resource_parameter_id,agent_resource_id,skill_resource_id,tool_resource_id,knowledge_resource_id,graph_resource_id,human_prompt,human_fields,human_options,human_expires_at,human_timeout_seconds,human_schema,strategy,expression_left,expression_right,expression_op,node_fields,config_fields,blank_config_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_node WHERE revision_id=#{parentId} AND status_cd='VALID' ORDER BY ordinal
+    </select>
+    <select id="deleted" resultMap="row">SELECT
+        revision_id,node_id,node_type,name,ordinal,target_resource_id,target_binding_key,override_model_id,prompt_template,timeout_seconds,input_schema,output_schema,result_schema,input_mapping,argument_mapping,condition_expression,form_schema,layout,query_expression,input_expression,top_k_expression,start_id_expression,end_id_expression,max_depth_expression,resource_parameter_id,agent_resource_id,skill_resource_id,tool_resource_id,knowledge_resource_id,graph_resource_id,human_prompt,human_fields,human_options,human_expires_at,human_timeout_seconds,human_schema,strategy,expression_left,expression_right,expression_op,node_fields,config_fields,blank_config_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_node WHERE revision_id=#{parentId} AND status_cd='DELETED' ORDER BY ordinal
+    </select>
+    <update id="retire">UPDATE newplatform.workflow_node SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE revision_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <select id="listForRevisions" resultMap="row">SELECT
+        revision_id,node_id,node_type,name,ordinal,target_resource_id,target_binding_key,override_model_id,prompt_template,timeout_seconds,input_schema,output_schema,result_schema,input_mapping,argument_mapping,condition_expression,form_schema,layout,query_expression,input_expression,top_k_expression,start_id_expression,end_id_expression,max_depth_expression,resource_parameter_id,agent_resource_id,skill_resource_id,tool_resource_id,knowledge_resource_id,graph_resource_id,human_prompt,human_fields,human_options,human_expires_at,human_timeout_seconds,human_schema,strategy,expression_left,expression_right,expression_op,node_fields,config_fields,blank_config_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_node WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+        AND status_cd='VALID' ORDER BY revision_id,ordinal
+    </select>
+</mapper>

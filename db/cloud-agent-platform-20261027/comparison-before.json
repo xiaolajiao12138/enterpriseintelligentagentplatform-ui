@@ -1,0 +1,912 @@
+{
+  "localTableCount": 61,
+  "cloudTableCount": 51,
+  "missingTablesInCloud": [
+    "agent_news_article",
+    "agent_news_summary",
+    "agent_project_news_brief",
+    "crm_customer",
+    "crm_customer_bid_record",
+    "crm_customer_contact",
+    "crm_customer_financial",
+    "crm_customer_litigation",
+    "crm_customer_profile",
+    "crm_customer_relation"
+  ],
+  "cloudOnlyTables": [],
+  "missingSequencesInCloud": [
+    "agent_news_article_id_seq",
+    "agent_news_summary_id_seq",
+    "agent_project_news_brief_id_seq",
+    "crm_customer_bid_record_id_seq",
+    "crm_customer_contact_id_seq",
+    "crm_customer_financial_id_seq",
+    "crm_customer_id_seq",
+    "crm_customer_litigation_id_seq",
+    "crm_customer_relation_id_seq"
+  ],
+  "sharedTableColumnDifferences": [
+    {
+      "table": "agent_audit_events",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "sanitized_detail_json"
+      ]
+    },
+    {
+      "table": "agent_business_session_requests",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at"
+      ]
+    },
+    {
+      "table": "agent_chat_history_sync",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_chat_tasks",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "next_attempt_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_definition",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_definition_change",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at"
+      ]
+    },
+    {
+      "table": "agent_definition_version",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at"
+      ]
+    },
+    {
+      "table": "agent_external_attachment_sync_record",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "sync_record_id",
+        "update_date"
+      ]
+    },
+    {
+      "table": "agent_external_attachment_sync_task",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "failed_codes",
+        "requested_codes",
+        "resolved_codes",
+        "sync_task_id",
+        "update_date"
+      ]
+    },
+    {
+      "table": "agent_file_fill_business_field_rel",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_file_fill_field_definitions",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "options_json",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_investment_material_attachment_promotions",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at"
+      ]
+    },
+    {
+      "table": "agent_investment_material_ingest_files",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_investment_material_ingest_tasks",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_investment_material_match_candidates",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "evidence_chunk_ids"
+      ]
+    },
+    {
+      "table": "agent_investment_material_match_results",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "profile_evidence_chunk_ids",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_investment_material_match_runs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_memory",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "importance",
+        "metadata_json",
+        "search_vector",
+        "structured_content_json",
+        "tags_json",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_memory_embedding_jobs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_memory_episode_steps",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "metadata_json",
+        "occurred_at",
+        "structured_content_json"
+      ]
+    },
+    {
+      "table": "agent_memory_feedback",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at"
+      ]
+    },
+    {
+      "table": "agent_memory_retrieval_logs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "memory_categories_json",
+        "retrieved_memory_ids",
+        "retrieved_score_snapshot",
+        "scope_filter_json"
+      ]
+    },
+    {
+      "table": "agent_memory_sources",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "metadata_json",
+        "source_ref_json"
+      ]
+    },
+    {
+      "table": "agent_memory_write_audit_logs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at"
+      ]
+    },
+    {
+      "table": "agent_messages",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_model_invocation_logs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "parameters_json"
+      ]
+    },
+    {
+      "table": "agent_runs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "started_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_session_contexts",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "compression_ratio",
+        "context_metadata_json",
+        "created_at",
+        "protected_context_json",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_session_routes",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "bound_at",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_sessions",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agent_tool_execution_logs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "sanitized_args_json"
+      ]
+    },
+    {
+      "table": "agentscope_dynamic_skill_bindings",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agentscope_dynamic_skill_directories",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agentscope_dynamic_skill_resources",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agentscope_dynamic_skills",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "agentscope_sessions",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "capital_report_data_snapshots",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date"
+      ]
+    },
+    {
+      "table": "capital_report_project_candidates",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "update_date"
+      ]
+    },
+    {
+      "table": "capital_report_runs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "update_date"
+      ]
+    },
+    {
+      "table": "capital_report_validation_receipts",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "update_date"
+      ]
+    },
+    {
+      "table": "default_chat_project_selection",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "candidate_projects_json",
+        "context_json",
+        "create_date",
+        "selection_id",
+        "update_date"
+      ]
+    },
+    {
+      "table": "global_knowledge_publish_record",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "publish_record_id",
+        "update_date"
+      ]
+    },
+    {
+      "table": "short_term_memories",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "created_at",
+        "importance",
+        "metadata_json",
+        "structured_content_json",
+        "updated_at"
+      ]
+    },
+    {
+      "table": "user_file_item_versions",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "status_date",
+        "update_date"
+      ]
+    },
+    {
+      "table": "user_file_items",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "status_date",
+        "update_date"
+      ]
+    },
+    {
+      "table": "user_file_space_artifact_archive_jobs",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "next_attempt_date",
+        "status_date",
+        "update_date"
+      ]
+    },
+    {
+      "table": "user_file_spaces",
+      "missingColumnsInCloud": [],
+      "cloudOnlyColumns": [],
+      "differentColumnDefinitions": [
+        "create_date",
+        "status_date",
+        "update_date"
+      ]
+    }
+  ],
+  "missingTableConstraints": [
+    [
+      "agent_news_article",
+      "agent_news_article_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "agent_news_article",
+      "ck_agent_news_article_content_type",
+      "c",
+      true,
+      "CHECK (content_type::text = ANY (ARRAY['ARTICLE_BODY'::character varying, 'SEARCH_SNIPPET'::character varying]::text[]))",
+      null,
+      null,
+      "{22}",
+      null
+    ],
+    [
+      "agent_news_article",
+      "ck_agent_news_article_search_mode",
+      "c",
+      true,
+      "CHECK (acquisition_mode::text = ANY (ARRAY['PAGE'::character varying, 'SEARCH'::character varying]::text[]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    [
+      "agent_news_article",
+      "ck_agent_news_article_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{18}",
+      null
+    ],
+    [
+      "agent_news_summary",
+      "agent_news_summary_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "agent_news_summary",
+      "ck_agent_news_summary_scope",
+      "c",
+      true,
+      "CHECK (summary_scope::text = 'LEGACY'::text AND project_id IS NULL AND category_code IS NULL OR summary_scope::text = 'MACRO'::text AND project_id IS NULL AND category_code IS NOT NULL OR summary_scope::text = 'PROJECT'::text AND project_id IS NOT NULL AND category_code IS NOT NULL)",
+      null,
+      null,
+      "{19,18,20}",
+      null
+    ],
+    [
+      "agent_news_summary",
+      "ck_agent_news_summary_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::character varying, 'PARTIAL'::character varying, 'NO_DATA'::character varying, 'FAILED'::character varying]::text[]))",
+      null,
+      null,
+      "{12}",
+      null
+    ],
+    [
+      "agent_news_summary",
+      "ck_agent_news_summary_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{17}",
+      null
+    ],
+    [
+      "agent_project_news_brief",
+      "agent_project_news_brief_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status",
+      "c",
+      true,
+      "CHECK (status::text = ANY (ARRAY['SUCCESS'::character varying, 'PARTIAL'::character varying, 'NO_DATA'::character varying, 'FAILED'::character varying]::text[]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    [
+      "agent_project_news_brief",
+      "ck_agent_project_news_brief_status_cd",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{19}",
+      null
+    ],
+    [
+      "crm_customer",
+      "crm_customer_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "crm_customer",
+      "crm_customer_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_customer_id_fkey",
+      "f",
+      true,
+      "FOREIGN KEY (customer_id) REFERENCES agent_platform.crm_customer(id)",
+      "agent_platform",
+      "crm_customer",
+      "{2}",
+      "{1}"
+    ],
+    [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "crm_customer_bid_record",
+      "crm_customer_bid_record_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    [
+      "crm_customer_contact",
+      "crm_customer_contact_customer_id_fkey",
+      "f",
+      true,
+      "FOREIGN KEY (customer_id) REFERENCES agent_platform.crm_customer(id)",
+      "agent_platform",
+      "crm_customer",
+      "{2}",
+      "{1}"
+    ],
+    [
+      "crm_customer_contact",
+      "crm_customer_contact_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "crm_customer_contact",
+      "crm_customer_contact_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{9}",
+      null
+    ],
+    [
+      "crm_customer_financial",
+      "crm_customer_financial_customer_id_fkey",
+      "f",
+      true,
+      "FOREIGN KEY (customer_id) REFERENCES agent_platform.crm_customer(id)",
+      "agent_platform",
+      "crm_customer",
+      "{2}",
+      "{1}"
+    ],
+    [
+      "crm_customer_financial",
+      "crm_customer_financial_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "crm_customer_financial",
+      "crm_customer_financial_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{16}",
+      null
+    ],
+    [
+      "crm_customer_litigation",
+      "crm_customer_litigation_customer_id_fkey",
+      "f",
+      true,
+      "FOREIGN KEY (customer_id) REFERENCES agent_platform.crm_customer(id)",
+      "agent_platform",
+      "crm_customer",
+      "{2}",
+      "{1}"
+    ],
+    [
+      "crm_customer_litigation",
+      "crm_customer_litigation_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "crm_customer_litigation",
+      "crm_customer_litigation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{14}",
+      null
+    ],
+    [
+      "crm_customer_profile",
+      "crm_customer_profile_customer_id_fkey",
+      "f",
+      true,
+      "FOREIGN KEY (customer_id) REFERENCES agent_platform.crm_customer(id)",
+      "agent_platform",
+      "crm_customer",
+      "{1}",
+      "{1}"
+    ],
+    [
+      "crm_customer_profile",
+      "crm_customer_profile_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (customer_id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "crm_customer_profile",
+      "crm_customer_profile_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{21}",
+      null
+    ],
+    [
+      "crm_customer_relation",
+      "crm_customer_relation_customer_id_fkey",
+      "f",
+      true,
+      "FOREIGN KEY (customer_id) REFERENCES agent_platform.crm_customer(id)",
+      "agent_platform",
+      "crm_customer",
+      "{2}",
+      "{1}"
+    ],
+    [
+      "crm_customer_relation",
+      "crm_customer_relation_pkey",
+      "p",
+      true,
+      "PRIMARY KEY (id)",
+      null,
+      null,
+      "{1}",
+      null
+    ],
+    [
+      "crm_customer_relation",
+      "crm_customer_relation_status_cd_check",
+      "c",
+      true,
+      "CHECK (status_cd::text = ANY (ARRAY['VALID'::character varying, 'DELETED'::character varying]::text[]))",
+      null,
+      null,
+      "{17}",
+      null
+    ]
+  ],
+  "missingTableSequenceOwners": [
+    [
+      "agent_news_article_id_seq",
+      "agent_platform",
+      "agent_news_article",
+      "id",
+      "a"
+    ],
+    [
+      "agent_news_summary_id_seq",
+      "agent_platform",
+      "agent_news_summary",
+      "id",
+      "a"
+    ],
+    [
+      "agent_project_news_brief_id_seq",
+      "agent_platform",
+      "agent_project_news_brief",
+      "id",
+      "a"
+    ],
+    [
+      "crm_customer_bid_record_id_seq",
+      "agent_platform",
+      "crm_customer_bid_record",
+      "id",
+      "a"
+    ],
+    [
+      "crm_customer_contact_id_seq",
+      "agent_platform",
+      "crm_customer_contact",
+      "id",
+      "a"
+    ],
+    [
+      "crm_customer_financial_id_seq",
+      "agent_platform",
+      "crm_customer_financial",
+      "id",
+      "a"
+    ],
+    [
+      "crm_customer_id_seq",
+      "agent_platform",
+      "crm_customer",
+      "id",
+      "a"
+    ],
+    [
+      "crm_customer_litigation_id_seq",
+      "agent_platform",
+      "crm_customer_litigation",
+      "id",
+      "a"
+    ],
+    [
+      "crm_customer_relation_id_seq",
+      "agent_platform",
+      "crm_customer_relation",
+      "id",
+      "a"
+    ]
+  ],
+  "missingTableTriggers": [],
+  "localUserTypes": [],
+  "localFunctions": [
+    [
+      "migration_compute_agent_memory",
+      ""
+    ],
+    [
+      "migration_compute_agent_session_contexts",
+      ""
+    ],
+    [
+      "migration_compute_short_term_memories",
+      ""
+    ],
+    [
+      "migration_json_typeof",
+      "value json"
+    ]
+  ],
+  "cloudUserTypes": [],
+  "cloudFunctions": []
+}

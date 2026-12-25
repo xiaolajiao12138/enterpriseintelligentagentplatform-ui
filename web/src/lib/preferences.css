@@ -1,0 +1,31 @@
+/* 用户主辅色通过原有语义变量和交互元素生效，保持偏好样式与平台基础样式分离。 */
+:root { --preference-primary:#2563eb; --preference-secondary:#0f9d92; }
+html[data-theme] { --primary:var(--preference-primary); --accent:var(--preference-secondary); --blue:var(--preference-primary); --teal:var(--preference-secondary); }
+html[data-theme] .button.primary { background:var(--preference-primary); border-color:var(--preference-primary); color:#fff; }
+html[data-theme] .button.primary:hover:not(:disabled) { background:var(--primary-hover); border-color:var(--primary-hover); }
+html[data-theme] .text-button,html[data-theme] .nav-item.active,html[data-theme] .tabs button.active { color:var(--preference-primary); }
+html[data-theme] .tabs button.active { border-bottom-color:var(--preference-primary); }
+html[data-theme] .brand-mark,html[data-theme] .workspace-dot { background:var(--preference-secondary); }
+/* 深色主题覆盖主要内容面板与输入区，系统主题由模块解析后设置data-theme。 */
+html[data-theme="dark"] {
+  color-scheme:dark;
+  --border:#33445c; --text:#edf2fa; --text-secondary:#c4cede; --muted:#a6b5ca; --text-muted:var(--muted);
+  --bg:#101a2b; --surface:#182438; --soft:#1e2c42; --sidebar:var(--surface);
+  --primary-hover:color-mix(in srgb,var(--primary) 80%,#fff);
+  --primary-ink:color-mix(in srgb,var(--primary) 55%,#dceaff);
+  --accent-ink:color-mix(in srgb,var(--accent) 55%,#e2f7f2);
+  --success:#78d5ac; --warning:#ebc47e; --danger:#f7a1ab;
+  --shadow:0 8px 28px #050c1b25; --shadow-soft:0 2px 6px #050c1b15;
+}
+html[data-theme="dark"] body,html[data-theme="dark"] .main-layout,html[data-theme="dark"] .page-container { background:var(--bg); color:var(--text); }
+html[data-theme="dark"] :is(.panel,.metric-card,.memory-card,.modal,.topbar,.conversation-toolbar,.composer,.session-sidebar,.notification-card,.quota-progress-card,.profile-banner) { background:var(--surface); color:var(--text); border-color:var(--border); }
+html[data-theme="dark"] :is(h1,h2,h3,h4,strong,th,td,.field>span,.breadcrumb strong,.memory-card p,.message-content) { color:var(--text); }
+html[data-theme="dark"] :is(input,select,textarea,.result-block) { background:var(--soft); color:var(--text); border-color:var(--border); }
+html[data-theme="dark"] :is(.hint,.text-muted,.table-sub,.app-footer,.profile-banner p) { color:var(--muted); }
+html[data-theme="dark"] :is(.text-button,.nav-item.active,.tabs button.active,.resource-tabs button.active) { color:var(--primary-ink); }
+/* 紧凑仅改变密度；专注视图保留顶部退出入口和移动导航。 */
+html[data-density="compact"] :is(th,td) { padding-top:9px; padding-bottom:9px; }
+html[data-density="compact"] .panel-content { padding-top:16px; padding-bottom:16px; }
+html[data-focus="true"] .sidebar,html[data-focus="true"] .app-footer { display:none; }
+html[data-focus="true"] .main-layout { margin-left:0; width:100%; }
+html[data-focus="true"] .page-container { max-width:1600px; width:100%; margin-inline:auto; }

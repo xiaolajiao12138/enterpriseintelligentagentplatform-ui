@@ -1,0 +1,521 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.knowledge.KnowledgeMapper">
+  <resultMap id="DocumentResult" type="com.shenzhenenergy.newplatform.persistence.knowledge.KnowledgeRows$DocumentRow">
+    <id property="id" column="id"/>
+    <result property="knowledgeResourceId" column="knowledge_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="name" column="name"/>
+    <result property="sourceVersion" column="source_version"/>
+    <result property="documentStatus" column="document_status"/>
+    <result property="activeGenerationId" column="active_generation_id"/>
+    <result property="latestJobId" column="latest_job_id"/>
+    <result property="errorCode" column="error_code"/>
+    <result property="errorMessage" column="error_message"/>
+    <result property="sourceCreatedAt" column="source_created_at"/>
+    <result property="currentIndexActive" column="current_index_active"/>
+    <result property="documentEmbeddingModelId" column="document_embedding_model_id"/>
+    <result property="documentChunkCount" column="document_chunk_count"/>
+    <result property="previousIndexFields" column="previous_index_fields"/>
+    <result property="previousId" column="previous_id"/>
+    <result property="previousResourceId" column="previous_resource_id"/>
+    <result property="previousFileId" column="previous_file_id"/>
+    <result property="previousName" column="previous_name"/>
+    <result property="previousSourceVersion" column="previous_source_version"/>
+    <result property="previousStatus" column="previous_status"/>
+    <result property="previousJobId" column="previous_job_id"/>
+    <result property="previousCollection" column="previous_collection"/>
+    <result property="previousEmbeddingModelId" column="previous_embedding_model_id"/>
+    <result property="previousChunkCount" column="previous_chunk_count"/>
+    <result property="previousErrorCode" column="previous_error_code"/>
+    <result property="previousErrorMessage" column="previous_error_message"/>
+    <result property="previousCreatedAt" column="previous_created_at"/>
+    <result property="previousActiveGeneration" column="previous_active_generation"/>
+    <result property="previousEmbeddingModelVersion" column="previous_embedding_model_version"/>
+      <result property="previousVectorType" column="previous_vector_type"/>
+    <result property="previousVectorEndpoint" column="previous_vector_endpoint"/>
+    <result property="previousVectorCredentialRef" column="previous_vector_credential_ref"/>
+    <result property="previousChunkSize" column="previous_chunk_size"/>
+    <result property="previousChunkOverlap" column="previous_chunk_overlap"/>
+      <result property="previousChunkStrategy" column="previous_chunk_strategy"/>
+      <result property="previousParentChunkSize" column="previous_parent_chunk_size"/>
+    <result property="previousOcrModelId" column="previous_ocr_model_id"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="sourceCreatedAtText" column="source_created_at_text"/>
+    <result property="documentIndexSettingsPresent" column="document_index_settings_present"/>
+  </resultMap>
+    <select id="findDocument" resultMap="DocumentResult">SELECT id, source_created_at_text,
+        document_index_settings_present, knowledge_resource_id, owner_principal_id, name, source_version,
+        document_status, active_generation_id, latest_job_id, error_code, error_message, source_created_at,
+        current_index_active, document_embedding_model_id, document_chunk_count, previous_index_fields, previous_id,
+        previous_resource_id, previous_file_id, previous_name, previous_source_version, previous_status,
+        previous_job_id, previous_collection, previous_embedding_model_id, previous_chunk_count, previous_error_code,
+        previous_error_message, previous_created_at, previous_active_generation, previous_embedding_model_version,
+        previous_vector_type, previous_vector_endpoint, previous_vector_credential_ref, previous_chunk_size,
+        previous_chunk_overlap, previous_chunk_strategy, previous_parent_chunk_size, previous_ocr_model_id, status_cd,
+        row_version, created_at, updated_at FROM newplatform.kb_document WHERE id=#{id}
+    </select>
+    <select id="listDocuments" resultMap="DocumentResult">SELECT id, source_created_at_text,
+        document_index_settings_present, knowledge_resource_id, owner_principal_id, name, source_version,
+        document_status, active_generation_id, latest_job_id, error_code, error_message, source_created_at,
+        current_index_active, document_embedding_model_id, document_chunk_count, previous_index_fields, previous_id,
+        previous_resource_id, previous_file_id, previous_name, previous_source_version, previous_status,
+        previous_job_id, previous_collection, previous_embedding_model_id, previous_chunk_count, previous_error_code,
+        previous_error_message, previous_created_at, previous_active_generation, previous_embedding_model_version,
+        previous_vector_type, previous_vector_endpoint, previous_vector_credential_ref, previous_chunk_size,
+        previous_chunk_overlap, previous_chunk_strategy, previous_parent_chunk_size, previous_ocr_model_id, status_cd,
+        row_version, created_at, updated_at FROM newplatform.kb_document WHERE status_cd='VALID'
+        <if test="resourceId != null">AND knowledge_resource_id=#{resourceId}</if>
+        <if test="resourceIds != null and !resourceIds.isEmpty()">AND knowledge_resource_id IN
+            <foreach collection="resourceIds" item="v" open="(" close=")" separator=",">#{v}</foreach>
+        </if>
+        <if test="resourceIds != null and resourceIds.isEmpty()">AND 1=0</if>
+        <if test="fileId != null">AND EXISTS (SELECT 1 FROM newplatform.kb_document_version v WHERE
+            v.document_id=kb_document.id AND
+            v.source_version=kb_document.source_version AND v.file_id=#{fileId} AND v.status_cd='VALID')
+        </if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertDocument">INSERT INTO newplatform.kb_document (id, source_created_at_text,
+        document_index_settings_present,
+        knowledge_resource_id, owner_principal_id, name, source_version, document_status, active_generation_id,
+        latest_job_id, error_code, error_message, source_created_at, current_index_active, document_embedding_model_id,
+        document_chunk_count, previous_index_fields, previous_id, previous_resource_id, previous_file_id, previous_name,
+        previous_source_version, previous_status, previous_job_id, previous_collection, previous_embedding_model_id,
+        previous_chunk_count, previous_error_code, previous_error_message, previous_created_at,
+        previous_active_generation, previous_embedding_model_version, previous_vector_type, previous_vector_endpoint,
+        previous_vector_credential_ref, previous_chunk_size, previous_chunk_overlap, previous_chunk_strategy,
+        previous_parent_chunk_size, previous_ocr_model_id, status_cd, row_version, created_at, updated_at) VALUES
+        (#{id}, #{sourceCreatedAtText}, #{documentIndexSettingsPresent}, #{knowledgeResourceId}, #{ownerPrincipalId},
+        #{name}, #{sourceVersion}, #{documentStatus}, #{activeGenerationId}, #{latestJobId}, #{errorCode},
+        #{errorMessage}, #{sourceCreatedAt,jdbcType=TIMESTAMP}, #{currentIndexActive}, #{documentEmbeddingModelId},
+        #{documentChunkCount}, #{previousIndexFields}, #{previousId}, #{previousResourceId}, #{previousFileId},
+        #{previousName}, #{previousSourceVersion}, #{previousStatus}, #{previousJobId}, #{previousCollection},
+        #{previousEmbeddingModelId}, #{previousChunkCount}, #{previousErrorCode}, #{previousErrorMessage},
+        #{previousCreatedAt}, #{previousActiveGeneration}, #{previousEmbeddingModelVersion}, #{previousVectorType},
+        #{previousVectorEndpoint}, #{previousVectorCredentialRef}, #{previousChunkSize}, #{previousChunkOverlap},
+        #{previousChunkStrategy}, #{previousParentChunkSize}, #{previousOcrModelId}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateDocument">UPDATE newplatform.kb_document SET source_created_at_text=#{row.sourceCreatedAtText},
+        document_index_settings_present=#{row.documentIndexSettingsPresent},
+        knowledge_resource_id=#{row.knowledgeResourceId}, owner_principal_id=#{row.ownerPrincipalId}, name=#{row.name},
+        source_version=#{row.sourceVersion}, document_status=#{row.documentStatus},
+        active_generation_id=#{row.activeGenerationId}, latest_job_id=#{row.latestJobId}, error_code=#{row.errorCode},
+        error_message=#{row.errorMessage}, source_created_at=#{row.sourceCreatedAt,jdbcType=TIMESTAMP},
+        current_index_active=#{row.currentIndexActive}, document_embedding_model_id=#{row.documentEmbeddingModelId},
+        document_chunk_count=#{row.documentChunkCount}, previous_index_fields=#{row.previousIndexFields},
+        previous_id=#{row.previousId}, previous_resource_id=#{row.previousResourceId},
+        previous_file_id=#{row.previousFileId}, previous_name=#{row.previousName},
+        previous_source_version=#{row.previousSourceVersion}, previous_status=#{row.previousStatus},
+        previous_job_id=#{row.previousJobId}, previous_collection=#{row.previousCollection},
+        previous_embedding_model_id=#{row.previousEmbeddingModelId}, previous_chunk_count=#{row.previousChunkCount},
+        previous_error_code=#{row.previousErrorCode}, previous_error_message=#{row.previousErrorMessage},
+        previous_created_at=#{row.previousCreatedAt}, previous_active_generation=#{row.previousActiveGeneration},
+        previous_embedding_model_version=#{row.previousEmbeddingModelVersion},
+        previous_vector_type=#{row.previousVectorType}, previous_vector_endpoint=#{row.previousVectorEndpoint},
+        previous_vector_credential_ref=#{row.previousVectorCredentialRef}, previous_chunk_size=#{row.previousChunkSize},
+        previous_chunk_overlap=#{row.previousChunkOverlap}, previous_chunk_strategy=#{row.previousChunkStrategy},
+        previous_parent_chunk_size=#{row.previousParentChunkSize}, previous_ocr_model_id=#{row.previousOcrModelId},
+        status_cd=#{row.statusCd}, row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteDocument">UPDATE newplatform.kb_document SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="DocumentVersionResult" type="com.shenzhenenergy.newplatform.persistence.knowledge.KnowledgeRows$DocumentVersionRow">
+    <id property="id" column="id"/>
+    <result property="documentId" column="document_id"/>
+    <result property="knowledgeResourceId" column="knowledge_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="sourceVersion" column="source_version"/>
+    <result property="fileId" column="file_id"/>
+    <result property="name" column="name"/>
+    <result property="sourceStatus" column="source_status"/>
+    <result property="sourceJobId" column="source_job_id"/>
+    <result property="sourceCollection" column="source_collection"/>
+    <result property="sourceEmbeddingModelId" column="source_embedding_model_id"/>
+    <result property="sourceChunkCount" column="source_chunk_count"/>
+    <result property="sourceErrorCode" column="source_error_code"/>
+    <result property="sourceErrorMessage" column="source_error_message"/>
+    <result property="sourceCreatedAt" column="source_created_at"/>
+    <result property="sourceGenerationId" column="source_generation_id"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="sourceCreatedAtText" column="source_created_at_text"/>
+    <result property="sourceIndexSettingsPresent" column="source_index_settings_present"/>
+  </resultMap>
+    <select id="findDocumentVersion" resultMap="DocumentVersionResult">SELECT id, source_created_at_text,
+        source_index_settings_present, document_id, knowledge_resource_id, owner_principal_id, source_version, file_id,
+        name, source_status, source_job_id, source_collection, source_embedding_model_id, source_chunk_count,
+        source_error_code, source_error_message, source_created_at, source_generation_id, status_cd, row_version,
+        created_at, updated_at FROM newplatform.kb_document_version WHERE id=#{id}
+    </select>
+    <select id="listDocumentVersions" resultMap="DocumentVersionResult">SELECT id, source_created_at_text,
+        source_index_settings_present, document_id, knowledge_resource_id, owner_principal_id, source_version, file_id,
+        name, source_status, source_job_id, source_collection, source_embedding_model_id, source_chunk_count,
+        source_error_code, source_error_message, source_created_at, source_generation_id, status_cd, row_version,
+        created_at, updated_at FROM newplatform.kb_document_version WHERE status_cd='VALID'
+        <if test="resourceId != null">AND knowledge_resource_id=#{resourceId}</if>
+        <if test="documentId != null">AND document_id=#{documentId}</if>
+        <if test="sourceVersion != null">AND source_version=#{sourceVersion}</if>
+        <if test="fileId != null">AND file_id=#{fileId}</if>
+        ORDER BY source_version,id
+    </select>
+    <insert id="insertDocumentVersion">INSERT INTO newplatform.kb_document_version (id, source_created_at_text,
+        source_index_settings_present, document_id, knowledge_resource_id, owner_principal_id, source_version, file_id,
+        name, source_status, source_job_id, source_collection, source_embedding_model_id, source_chunk_count,
+        source_error_code, source_error_message, source_created_at, source_generation_id, status_cd, row_version,
+        created_at, updated_at) VALUES (#{id}, #{sourceCreatedAtText}, #{sourceIndexSettingsPresent}, #{documentId},
+        #{knowledgeResourceId}, #{ownerPrincipalId}, #{sourceVersion}, #{fileId}, #{name}, #{sourceStatus},
+        #{sourceJobId}, #{sourceCollection}, #{sourceEmbeddingModelId}, #{sourceChunkCount}, #{sourceErrorCode},
+        #{sourceErrorMessage}, #{sourceCreatedAt,jdbcType=TIMESTAMP}, #{sourceGenerationId}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateDocumentVersion">UPDATE newplatform.kb_document_version SET
+        source_created_at_text=#{row.sourceCreatedAtText},
+        source_index_settings_present=#{row.sourceIndexSettingsPresent}, document_id=#{row.documentId},
+        knowledge_resource_id=#{row.knowledgeResourceId}, owner_principal_id=#{row.ownerPrincipalId},
+        source_version=#{row.sourceVersion}, file_id=#{row.fileId}, name=#{row.name}, source_status=#{row.sourceStatus},
+        source_job_id=#{row.sourceJobId}, source_collection=#{row.sourceCollection},
+        source_embedding_model_id=#{row.sourceEmbeddingModelId}, source_chunk_count=#{row.sourceChunkCount},
+        source_error_code=#{row.sourceErrorCode}, source_error_message=#{row.sourceErrorMessage},
+        source_created_at=#{row.sourceCreatedAt,jdbcType=TIMESTAMP}, source_generation_id=#{row.sourceGenerationId},
+        status_cd=#{row.statusCd}, row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteDocumentVersion">UPDATE newplatform.kb_document_version SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="GenerationResult" type="com.shenzhenenergy.newplatform.persistence.knowledge.KnowledgeRows$GenerationRow">
+    <id property="id" column="id"/>
+    <result property="documentId" column="document_id"/>
+    <result property="sourceVersion" column="source_version"/>
+    <result property="jobId" column="job_id"/>
+    <result property="collectionName" column="collection_name"/>
+    <result property="generationStatus" column="generation_status"/>
+    <result property="embeddingModelId" column="embedding_model_id"/>
+    <result property="embeddingRevisionId" column="embedding_revision_id"/>
+    <result property="embeddingModelVersion" column="embedding_model_version"/>
+    <result property="vectorDimension" column="vector_dimension"/>
+      <result property="vectorType" column="vector_type"/>
+    <result property="vectorEndpoint" column="vector_endpoint"/>
+    <result property="vectorCredentialRef" column="vector_credential_ref"/>
+    <result property="chunkSize" column="chunk_size"/>
+    <result property="chunkOverlap" column="chunk_overlap"/>
+      <result property="chunkStrategy" column="chunk_strategy"/>
+      <result property="parentChunkSize" column="parent_chunk_size"/>
+    <result property="parserOptionsJson" column="parser_options_json"/>
+    <result property="chunkCount" column="chunk_count"/>
+    <result property="activatedAt" column="activated_at"/>
+    <result property="originalGenerationId" column="original_generation_id"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <resultMap id="StatisticsDocumentResult"
+               type="com.shenzhenenergy.newplatform.persistence.knowledge.KnowledgeRows$StatisticsDocumentRow"
+               extends="DocumentResult">
+        <association property="generation" resultMap="GenerationResult" columnPrefix="index_" notNullColumn="id"/>
+    </resultMap>
+    <resultMap id="StatisticsChunkCountResult"
+               type="com.shenzhenenergy.newplatform.knowledge.KnowledgeStatistics$ChunkCounts">
+        <constructor>
+            <arg column="document_id" javaType="string"/>
+            <arg column="generation" javaType="string"/>
+            <arg column="chunk_count" javaType="_long"/>
+            <arg column="vectorizable_chunk_count" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <select id="listStatisticsDocuments" resultMap="StatisticsDocumentResult">
+        SELECT d.*, g.id AS index_id, g.source_version AS index_source_version,
+        g.original_generation_id AS index_original_generation_id, g.collection_name AS index_collection_name,
+        g.embedding_model_id AS index_embedding_model_id, g.embedding_model_version AS index_embedding_model_version,
+        g.chunk_count AS index_chunk_count, g.vector_type AS index_vector_type, g.vector_endpoint AS
+        index_vector_endpoint,
+        g.vector_credential_ref AS index_vector_credential_ref, g.parser_options_json AS index_parser_options_json,
+        g.chunk_size AS index_chunk_size, g.chunk_overlap AS index_chunk_overlap,
+        g.chunk_strategy AS index_chunk_strategy, g.parent_chunk_size AS index_parent_chunk_size
+        FROM newplatform.kb_document d
+        LEFT JOIN newplatform.kb_index_generation g ON g.id=d.active_generation_id AND d.current_index_active
+        WHERE d.status_cd='VALID' AND d.knowledge_resource_id=#{resourceId}
+    </select>
+    <select id="countStatisticsChunks" resultMap="StatisticsChunkCountResult">
+        SELECT c.document_id, COALESCE(g.original_generation_id, '') AS generation, COUNT(*) AS chunk_count,
+        COUNT(CASE WHEN c.chunk_role IS DISTINCT FROM 'PARENT' THEN 1 END) AS vectorizable_chunk_count
+        FROM newplatform.kb_document d
+        JOIN newplatform.kb_index_generation g ON g.document_id=d.id AND
+        (g.id=d.active_generation_id OR (d.active_generation_id IS NULL AND g.original_generation_id=d.latest_job_id))
+        JOIN newplatform.kb_chunk c ON c.generation_id=g.id AND c.document_id=d.id
+        WHERE d.status_cd='VALID' AND d.knowledge_resource_id=#{resourceId}
+        AND c.status_cd='VALID' AND c.knowledge_resource_id=#{resourceId}
+        GROUP BY c.document_id, COALESCE(g.original_generation_id, '')
+    </select>
+    <select id="findGeneration" resultMap="GenerationResult">SELECT id, document_id, source_version, job_id,
+        collection_name, generation_status, embedding_model_id, embedding_revision_id, embedding_model_version,
+        vector_dimension, vector_type, vector_endpoint, vector_credential_ref, chunk_size, chunk_overlap,
+        chunk_strategy, parent_chunk_size, parser_options_json, chunk_count, activated_at, original_generation_id,
+        status_cd, row_version, created_at, updated_at FROM newplatform.kb_index_generation WHERE id=#{id}
+    </select>
+    <select id="listGenerations" resultMap="GenerationResult">SELECT id, document_id, source_version, job_id,
+        collection_name, generation_status, embedding_model_id, embedding_revision_id, embedding_model_version,
+        vector_dimension, vector_type, vector_endpoint, vector_credential_ref, chunk_size, chunk_overlap,
+        chunk_strategy, parent_chunk_size, parser_options_json, chunk_count, activated_at, original_generation_id,
+        status_cd, row_version, created_at, updated_at FROM newplatform.kb_index_generation WHERE status_cd='VALID'
+        <if test="documentId != null">AND document_id=#{documentId}</if>
+        <if test="collectionName != null">AND collection_name=#{collectionName}</if>
+        <if test="vectorEndpoint != null">AND vector_endpoint=#{vectorEndpoint}</if>
+        <if test="vectorType != null">AND COALESCE(vector_type,'QDRANT')=#{vectorType}</if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertGeneration">INSERT INTO newplatform.kb_index_generation (id, document_id, source_version, job_id,
+        collection_name, generation_status, embedding_model_id, embedding_revision_id, embedding_model_version,
+        vector_dimension, vector_type, vector_endpoint, vector_credential_ref, chunk_size, chunk_overlap,
+        chunk_strategy, parent_chunk_size, parser_options_json, chunk_count, activated_at, original_generation_id,
+        status_cd, row_version, created_at, updated_at) VALUES (#{id}, #{documentId}, #{sourceVersion}, #{jobId},
+        #{collectionName}, #{generationStatus}, #{embeddingModelId}, #{embeddingRevisionId}, #{embeddingModelVersion},
+        #{vectorDimension}, #{vectorType}, #{vectorEndpoint}, #{vectorCredentialRef}, #{chunkSize}, #{chunkOverlap},
+        #{chunkStrategy}, #{parentChunkSize}, #{parserOptionsJson}, #{chunkCount}, #{activatedAt,jdbcType=TIMESTAMP},
+        #{originalGenerationId}, #{statusCd}, #{version}, #{createdAt,jdbcType=TIMESTAMP},
+        #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateGeneration">UPDATE newplatform.kb_index_generation SET document_id=#{row.documentId},
+        source_version=#{row.sourceVersion}, job_id=#{row.jobId}, collection_name=#{row.collectionName},
+        generation_status=#{row.generationStatus}, embedding_model_id=#{row.embeddingModelId},
+        embedding_revision_id=#{row.embeddingRevisionId}, embedding_model_version=#{row.embeddingModelVersion},
+        vector_dimension=#{row.vectorDimension}, vector_type=#{row.vectorType}, vector_endpoint=#{row.vectorEndpoint},
+        vector_credential_ref=#{row.vectorCredentialRef}, chunk_size=#{row.chunkSize},
+        chunk_overlap=#{row.chunkOverlap}, chunk_strategy=#{row.chunkStrategy},
+        parent_chunk_size=#{row.parentChunkSize}, parser_options_json=#{row.parserOptionsJson},
+        chunk_count=#{row.chunkCount}, activated_at=#{row.activatedAt,jdbcType=TIMESTAMP},
+        original_generation_id=#{row.originalGenerationId}, status_cd=#{row.statusCd}, row_version=#{row.version},
+        created_at=#{row.createdAt,jdbcType=TIMESTAMP}, updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE
+        id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteGeneration">UPDATE newplatform.kb_index_generation SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="ChunkResult" type="com.shenzhenenergy.newplatform.persistence.knowledge.KnowledgeRows$ChunkRow">
+    <id property="id" column="id"/>
+    <result property="knowledgeResourceId" column="knowledge_resource_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="documentId" column="document_id"/>
+    <result property="documentVersion" column="document_version"/>
+    <result property="generationId" column="generation_id"/>
+    <result property="fileId" column="file_id"/>
+    <result property="ordinal" column="ordinal"/>
+    <result property="pageNumber" column="page_number"/>
+    <result property="sourceLocation" column="source_location"/>
+    <result property="content" column="content"/>
+      <result property="chunkRole" column="chunk_role"/>
+      <result property="parentChunkId" column="parent_chunk_id"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+  </resultMap>
+    <select id="findChunk" resultMap="ChunkResult">SELECT id, knowledge_resource_id, owner_principal_id, document_id,
+        document_version, generation_id, file_id, ordinal, page_number, source_location, content, chunk_role,
+        parent_chunk_id, status_cd, row_version, created_at, updated_at FROM newplatform.kb_chunk WHERE id=#{id}
+    </select>
+    <select id="listChunks" resultMap="ChunkResult">SELECT id, knowledge_resource_id, owner_principal_id, document_id,
+        document_version, generation_id, file_id, ordinal, page_number, source_location, content, chunk_role,
+        parent_chunk_id, status_cd, row_version, created_at, updated_at FROM newplatform.kb_chunk WHERE
+        status_cd='VALID'
+        <if test="resourceId != null">AND knowledge_resource_id=#{resourceId}</if>
+        <if test="documentId != null">AND document_id=#{documentId}</if>
+        <if test="generationId != null">AND generation_id=#{generationId}</if>
+        ORDER BY ordinal,id
+    </select>
+    <insert id="insertChunk">INSERT INTO newplatform.kb_chunk (id, knowledge_resource_id, owner_principal_id,
+        document_id,
+        document_version, generation_id, file_id, ordinal, page_number, source_location, content, chunk_role,
+        parent_chunk_id, status_cd, row_version, created_at, updated_at) VALUES (#{id}, #{knowledgeResourceId},
+        #{ownerPrincipalId}, #{documentId}, #{documentVersion}, #{generationId}, #{fileId}, #{ordinal}, #{pageNumber},
+        #{sourceLocation}, #{content}, #{chunkRole}, #{parentChunkId}, #{statusCd}, #{version},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateChunk">UPDATE newplatform.kb_chunk SET knowledge_resource_id=#{row.knowledgeResourceId},
+        owner_principal_id=#{row.ownerPrincipalId}, document_id=#{row.documentId},
+        document_version=#{row.documentVersion}, generation_id=#{row.generationId}, file_id=#{row.fileId},
+        ordinal=#{row.ordinal}, page_number=#{row.pageNumber}, source_location=#{row.sourceLocation},
+        content=#{row.content}, chunk_role=#{row.chunkRole}, parent_chunk_id=#{row.parentChunkId},
+        status_cd=#{row.statusCd}, row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteChunk">UPDATE newplatform.kb_chunk SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <resultMap id="JobResult" type="com.shenzhenenergy.newplatform.persistence.knowledge.KnowledgeRows$JobRow">
+    <id property="id" column="id"/>
+    <result property="knowledgeResourceId" column="knowledge_resource_id"/>
+    <result property="documentId" column="document_id"/>
+    <result property="sourceDocumentId" column="source_document_id"/>
+    <result property="sourceFileId" column="source_file_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="operation" column="operation"/>
+    <result property="jobStatus" column="job_status"/>
+    <result property="stage" column="stage"/>
+    <result property="attempts" column="attempts"/>
+    <result property="generationId" column="generation_id"/>
+    <result property="cleanupCollection" column="cleanup_collection"/>
+      <result property="vectorType" column="vector_type"/>
+    <result property="vectorEndpoint" column="vector_endpoint"/>
+    <result property="vectorCredentialRef" column="vector_credential_ref"/>
+    <result property="embeddingRevisionId" column="embedding_revision_id"/>
+    <result property="errorCode" column="error_code"/>
+    <result property="errorMessage" column="error_message"/>
+    <result property="updatedStageAt" column="updated_stage_at"/>
+    <result property="sourceCreatedAt" column="source_created_at"/>
+    <result property="operationOptionsJson" column="operation_options_json"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="version" column="row_version"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="sourceCreatedAtText" column="source_created_at_text"/>
+    <result property="sourceUpdatedAtText" column="source_updated_at_text"/>
+  </resultMap>
+    <select id="findJob" resultMap="JobResult">SELECT id, source_created_at_text, source_updated_at_text,
+        knowledge_resource_id, document_id, source_document_id, source_file_id, owner_principal_id, operation,
+        job_status, stage, attempts, generation_id, cleanup_collection, vector_type, vector_endpoint,
+        vector_credential_ref, embedding_revision_id, error_code, error_message, updated_stage_at, source_created_at,
+        operation_options_json, status_cd, row_version, created_at, updated_at FROM newplatform.kb_job WHERE id=#{id}
+    </select>
+    <select id="listJobs" resultMap="JobResult">SELECT id, source_created_at_text, source_updated_at_text,
+        knowledge_resource_id, document_id, source_document_id, source_file_id, owner_principal_id, operation,
+        job_status, stage, attempts, generation_id, cleanup_collection, vector_type, vector_endpoint,
+        vector_credential_ref, embedding_revision_id, error_code, error_message, updated_stage_at, source_created_at,
+        operation_options_json, status_cd, row_version, created_at, updated_at FROM newplatform.kb_job WHERE
+        status_cd='VALID'
+        <if test="resourceId != null">AND knowledge_resource_id=#{resourceId}</if>
+        <if test="documentId != null">AND document_id=#{documentId}</if>
+        <if test="ownerId != null">AND owner_principal_id=#{ownerId}</if>
+        <if test="statuses != null and !statuses.isEmpty()">AND job_status IN
+            <foreach collection="statuses" item="v" open="(" close=")" separator=",">#{v}</foreach>
+        </if>
+        ORDER BY created_at,id
+    </select>
+    <insert id="insertJob">INSERT INTO newplatform.kb_job (id, source_created_at_text, source_updated_at_text,
+        knowledge_resource_id, document_id, source_document_id, source_file_id, owner_principal_id, operation,
+        job_status, stage, attempts, generation_id, cleanup_collection, vector_type, vector_endpoint,
+        vector_credential_ref, embedding_revision_id, error_code, error_message, updated_stage_at, source_created_at,
+        operation_options_json, status_cd, row_version, created_at, updated_at) VALUES (#{id}, #{sourceCreatedAtText},
+        #{sourceUpdatedAtText}, #{knowledgeResourceId}, #{documentId}, #{sourceDocumentId}, #{sourceFileId},
+        #{ownerPrincipalId}, #{operation}, #{jobStatus}, #{stage}, #{attempts}, #{generationId}, #{cleanupCollection},
+        #{vectorType}, #{vectorEndpoint}, #{vectorCredentialRef}, #{embeddingRevisionId}, #{errorCode}, #{errorMessage},
+        #{updatedStageAt,jdbcType=TIMESTAMP}, #{sourceCreatedAt,jdbcType=TIMESTAMP}, #{operationOptionsJson},
+        #{statusCd}, #{version}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateJob">UPDATE newplatform.kb_job SET source_created_at_text=#{row.sourceCreatedAtText},
+        source_updated_at_text=#{row.sourceUpdatedAtText}, knowledge_resource_id=#{row.knowledgeResourceId},
+        document_id=#{row.documentId}, source_document_id=#{row.sourceDocumentId}, source_file_id=#{row.sourceFileId},
+        owner_principal_id=#{row.ownerPrincipalId}, operation=#{row.operation}, job_status=#{row.jobStatus},
+        stage=#{row.stage}, attempts=#{row.attempts}, generation_id=#{row.generationId},
+        cleanup_collection=#{row.cleanupCollection}, vector_type=#{row.vectorType},
+        vector_endpoint=#{row.vectorEndpoint}, vector_credential_ref=#{row.vectorCredentialRef},
+        embedding_revision_id=#{row.embeddingRevisionId}, error_code=#{row.errorCode},
+        error_message=#{row.errorMessage}, updated_stage_at=#{row.updatedStageAt,jdbcType=TIMESTAMP},
+        source_created_at=#{row.sourceCreatedAt,jdbcType=TIMESTAMP}, operation_options_json=#{row.operationOptionsJson},
+        status_cd=#{row.statusCd}, row_version=#{row.version}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP} WHERE id=#{row.id} AND row_version=#{expected}
+    </update>
+    <update id="deleteJob">UPDATE newplatform.kb_job SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <select id="findDocumentVersionByNumber" resultMap="DocumentVersionResult">SELECT * FROM
+        newplatform.kb_document_version WHERE document_id=#{documentId} AND source_version=#{sourceVersion}
+    </select>
+    <update id="rekeyDocumentVersion">UPDATE newplatform.kb_document_version SET id=#{id} WHERE id=#{oldId}</update>
+
+  <!-- 页面条件独立于内部索引和恢复查询；同一片段同时用于计数和分页。 -->
+  <sql id="CatalogScope">status_cd='VALID'
+    <if test="resourceId != null"> AND knowledge_resource_id=#{resourceId}</if>
+    <if test="ownerId != null"> AND owner_principal_id=#{ownerId}</if>
+  </sql>
+  <sql id="CatalogDocumentFilter"><include refid="CatalogScope"/>
+    <if test="q != null and q != ''"> AND POSITION(LOWER(#{q}) IN LOWER(COALESCE(name,''))) &gt; 0</if>
+    <if test="status != null and status != ''"> AND document_status=#{status}</if>
+  </sql>
+  <sql id="CatalogVersionFilter"><include refid="CatalogScope"/> AND document_id=#{documentId}
+    <if test="q != null and q != ''"> AND POSITION(LOWER(#{q}) IN LOWER(COALESCE(name,''))) &gt; 0</if>
+    <if test="status != null and status != ''"> AND source_status=#{status}</if>
+  </sql>
+  <sql id="CatalogChunkFilter"><include refid="CatalogScope"/> AND document_id=#{documentId} AND generation_id=#{generationId}
+    <if test="q != null and q != ''"> AND POSITION(LOWER(#{q}) IN LOWER(COALESCE(content,''))) &gt; 0</if>
+  </sql>
+  <sql id="CatalogJobFilter"><include refid="CatalogScope"/>
+    <if test="q != null and q != ''"> AND (POSITION(LOWER(#{q}) IN LOWER(id)) &gt; 0
+      OR POSITION(LOWER(#{q}) IN LOWER(COALESCE(source_document_id,''))) &gt; 0
+      OR POSITION(LOWER(#{q}) IN LOWER(COALESCE(operation,'') || ' ' || COALESCE(stage,'') || ' ' || COALESCE(error_message,''))) &gt; 0)</if>
+    <if test="kind != null and kind != ''"> AND operation=#{kind}</if>
+    <if test="status != null and status != ''"> AND job_status=#{status}</if>
+  </sql>
+  <sql id="CatalogLimit"><if test="page != null"> LIMIT #{page.pageSize} OFFSET #{page.offset}</if></sql>
+    <select id="queryDocuments" resultMap="DocumentResult">SELECT id, source_created_at_text,
+        document_index_settings_present, knowledge_resource_id, owner_principal_id, name, source_version,
+        document_status, active_generation_id, latest_job_id, error_code, error_message, source_created_at,
+        current_index_active, document_embedding_model_id, document_chunk_count, previous_index_fields, previous_id,
+        previous_resource_id, previous_file_id, previous_name, previous_source_version, previous_status,
+        previous_job_id, previous_collection, previous_embedding_model_id, previous_chunk_count, previous_error_code,
+        previous_error_message, previous_created_at, previous_active_generation, previous_embedding_model_version,
+        previous_vector_type, previous_vector_endpoint, previous_vector_credential_ref, previous_chunk_size,
+        previous_chunk_overlap, previous_chunk_strategy, previous_parent_chunk_size, previous_ocr_model_id, status_cd,
+        row_version, created_at, updated_at FROM newplatform.kb_document WHERE
+        <include refid="CatalogDocumentFilter"/>
+        <choose>
+            <when test="sort == 'NAME'">ORDER BY LOWER(name),id</when>
+            <when test="page != null or sort == 'NEWEST'">ORDER BY created_at DESC,id</when>
+            <otherwise>ORDER BY created_at,id</otherwise>
+        </choose>
+        <include refid="CatalogLimit"/>
+    </select>
+    <select id="countDocuments" resultType="long">SELECT COUNT(*) FROM newplatform.kb_document WHERE
+        <include refid="CatalogDocumentFilter"/>
+    </select>
+    <select id="queryDocumentVersions" resultMap="DocumentVersionResult">SELECT id, source_created_at_text,
+        source_index_settings_present, document_id, knowledge_resource_id, owner_principal_id, source_version, file_id,
+        name, source_status, source_job_id, source_collection, source_embedding_model_id, source_chunk_count,
+        source_error_code, source_error_message, source_created_at, source_generation_id, status_cd, row_version,
+        created_at, updated_at FROM newplatform.kb_document_version WHERE
+        <include refid="CatalogVersionFilter"/>
+        <choose>
+            <when test="page != null">ORDER BY created_at DESC,id</when>
+            <otherwise>ORDER BY source_version,id</otherwise>
+        </choose>
+        <include refid="CatalogLimit"/>
+    </select>
+    <select id="countDocumentVersions" resultType="long">SELECT COUNT(*) FROM newplatform.kb_document_version WHERE
+        <include refid="CatalogVersionFilter"/>
+    </select>
+    <select id="queryChunks" resultMap="ChunkResult">SELECT id, knowledge_resource_id, owner_principal_id, document_id,
+        document_version, generation_id, file_id, ordinal, page_number, source_location, content, chunk_role,
+        parent_chunk_id, status_cd, row_version, created_at, updated_at FROM newplatform.kb_chunk WHERE
+        <include refid="CatalogChunkFilter"/>
+        ORDER BY ordinal,id
+        <include refid="CatalogLimit"/>
+    </select>
+    <select id="countChunks" resultType="long">SELECT COUNT(*) FROM newplatform.kb_chunk WHERE
+        <include refid="CatalogChunkFilter"/>
+    </select>
+    <select id="queryJobs" resultMap="JobResult">SELECT id, source_created_at_text, source_updated_at_text,
+        knowledge_resource_id, document_id, source_document_id, source_file_id, owner_principal_id, operation,
+        job_status, stage, attempts, generation_id, cleanup_collection, vector_type, vector_endpoint,
+        vector_credential_ref, embedding_revision_id, error_code, error_message, updated_stage_at, source_created_at,
+        operation_options_json, status_cd, row_version, created_at, updated_at FROM newplatform.kb_job WHERE
+        <include refid="CatalogJobFilter"/>
+        <choose>
+            <when test="page != null">ORDER BY created_at DESC,id</when>
+            <otherwise>ORDER BY created_at,id</otherwise>
+        </choose>
+        <include refid="CatalogLimit"/>
+    </select>
+    <select id="countJobs" resultType="long">SELECT COUNT(*) FROM newplatform.kb_job WHERE
+        <include refid="CatalogJobFilter"/>
+    </select>
+</mapper>

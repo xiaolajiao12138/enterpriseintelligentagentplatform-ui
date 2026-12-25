@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.role.RoleMapper">
+  <sql id="Columns">id,code,name,description,enabled,system_role AS systemRole,created_by AS createdBy,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at AS updatedAt</sql>
+    <select id="find" resultType="com.shenzhenenergy.newplatform.persistence.role.RoleRow">SELECT
+        <include refid="Columns"/>
+        FROM newplatform.auth_role WHERE id=#{id}
+    </select>
+    <select id="list" resultType="com.shenzhenenergy.newplatform.persistence.role.RoleRow">SELECT
+        <include refid="Columns"/>
+        FROM newplatform.auth_role WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <select id="codeExists" resultType="boolean">SELECT EXISTS (SELECT 1 FROM newplatform.auth_role WHERE code=#{code}
+        AND id != #{exceptId})
+    </select>
+    <insert id="insert">INSERT INTO newplatform.auth_role
+        (id,code,name,description,enabled,system_role,created_by,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.id},#{row.code},#{row.name},#{row.description},#{row.enabled},#{row.systemRole},#{row.createdBy},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.auth_role SET
+        name=#{row.name},description=#{row.description},enabled=#{row.enabled},row_version=#{row.version},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <select id="capabilities" resultType="string">SELECT capability FROM newplatform.auth_role_capability WHERE
+        role_id=#{id} AND status_cd='VALID' ORDER BY capability
+    </select>
+    <select id="bundles" resultType="map">SELECT rb.bundle_id AS "bundleId",b.name AS "bundleName" FROM
+        newplatform.auth_role_bundle rb JOIN newplatform.auth_resource_bundle b ON b.id=rb.bundle_id AND
+        b.status_cd='VALID' WHERE rb.role_id=#{id} AND rb.status_cd='VALID' ORDER BY b.name,b.id
+    </select>
+    <select id="actions" resultType="string">SELECT action_code FROM newplatform.auth_role_bundle_action WHERE
+        role_id=#{roleId} AND bundle_id=#{bundleId} AND status_cd='VALID' ORDER BY action_code
+    </select>
+    <update id="clearCapabilities">UPDATE newplatform.auth_role_capability SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE role_id=#{id} AND
+        status_cd='VALID'
+    </update>
+    <insert id="capability">WITH restored AS (UPDATE newplatform.auth_role_capability SET
+        status_cd='VALID',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE role_id=#{id} AND
+        capability=#{capability} RETURNING role_id) INSERT INTO newplatform.auth_role_capability
+        (role_id,capability,created_at,updated_at) SELECT #{id},#{capability},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE
+        NOT EXISTS (SELECT 1 FROM restored)
+    </insert>
+    <update id="clearBundles">UPDATE newplatform.auth_role_bundle SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE role_id=#{id} AND
+        status_cd='VALID'
+    </update>
+    <insert id="bundle">WITH restored AS (UPDATE newplatform.auth_role_bundle SET
+        status_cd='VALID',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE role_id=#{id} AND
+        bundle_id=#{bundleId} RETURNING role_id) INSERT INTO newplatform.auth_role_bundle
+        (role_id,bundle_id,created_at,updated_at) SELECT #{id},#{bundleId},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT
+        EXISTS (SELECT 1 FROM restored)
+    </insert>
+    <update id="clearActions">UPDATE newplatform.auth_role_bundle_action SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE role_id=#{id} AND
+        status_cd='VALID'
+    </update>
+    <insert id="action">WITH restored AS (UPDATE newplatform.auth_role_bundle_action SET
+        status_cd='VALID',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE role_id=#{id} AND
+        bundle_id=#{bundleId} AND action_code=#{action} RETURNING role_id) INSERT INTO
+        newplatform.auth_role_bundle_action (role_id,bundle_id,action_code,created_at,updated_at) SELECT
+        #{id},#{bundleId},#{action},CURRENT_TIMESTAMP,CURRENT_TIMESTAMP WHERE NOT EXISTS (SELECT 1 FROM restored)
+    </insert>
+    <sql id="AssignmentColumns">g.*,g.row_version AS version,r.name AS roleName,COALESCE(NULLIF(BTRIM(CASE WHEN
+        g.subject_type='USER' THEN u.display_name ELSE o.name END),''),COALESCE(g.subject_user_id,g.subject_org_id)) AS
+        subjectName
+    </sql>
+    <sql id="AssignmentFrom">FROM newplatform.auth_role_assignment g JOIN newplatform.auth_role r ON r.id=g.role_id
+        LEFT JOIN newplatform.iam_user u ON g.subject_type='USER' AND u.id=g.subject_user_id AND (u.profile_synced_at IS
+        NOT NULL OR u.profile_source='AUTH_CONNECTOR')
+        LEFT JOIN newplatform.iam_org o ON g.subject_type='ORG' AND o.id=g.subject_org_id AND o.synced_at IS NOT NULL
+    </sql>
+    <select id="assignments" resultType="com.shenzhenenergy.newplatform.persistence.role.RoleAssignmentRow">SELECT
+        <include refid="AssignmentColumns"/>
+        <include refid="AssignmentFrom"/>
+        WHERE g.status_cd='VALID'
+    <if test="roleId != null and roleId != ''">AND g.role_id=#{roleId}</if>
+    <if test="subjectType != null and subjectType != ''">AND g.subject_type=#{subjectType}</if>
+    <if test="subjectId != null and subjectId != ''">AND COALESCE(g.subject_user_id,g.subject_org_id)=#{subjectId}</if>
+    ORDER BY g.created_at,g.id</select>
+    <select id="assignment" resultType="com.shenzhenenergy.newplatform.persistence.role.RoleAssignmentRow">SELECT
+        <include refid="AssignmentColumns"/>
+        <include refid="AssignmentFrom"/>
+        WHERE g.id=#{id}
+    </select>
+    <select id="assigned" resultType="boolean">SELECT EXISTS (SELECT 1 FROM newplatform.auth_role_assignment WHERE
+        role_id=#{row.roleId} AND subject_type=#{row.subjectType} AND
+        COALESCE(subject_user_id,subject_org_id)=COALESCE(#{row.subjectUserId,jdbcType=VARCHAR},#{row.subjectOrgId,jdbcType=VARCHAR})
+        AND org_scope=#{row.orgScope} AND status_cd='VALID')
+    </select>
+    <select id="hasAssignmentHistory" resultType="boolean">SELECT EXISTS (SELECT 1 FROM newplatform.auth_role_assignment
+        WHERE
+        role_id=#{roleId} AND subject_type='USER' AND subject_user_id=#{userId})
+    </select>
+    <insert id="assign">INSERT INTO newplatform.auth_role_assignment
+        (id,role_id,subject_type,subject_user_id,subject_org_id,org_scope,granted_by,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.roleId},#{row.subjectType},#{row.subjectUserId,jdbcType=VARCHAR},#{row.subjectOrgId,jdbcType=VARCHAR},#{row.orgScope},#{row.grantedBy},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="revoke">UPDATE newplatform.auth_role_assignment SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+</mapper>

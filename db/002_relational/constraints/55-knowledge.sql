@@ -1,0 +1,45 @@
+-- 先完成所有实体建表及导入，再安装知识领域外键；循环引用延迟到短事务提交检查。
+ALTER TABLE kb_document_version ADD CONSTRAINT uq_kb_document_source UNIQUE(document_id,source_version);
+ALTER TABLE kb_index_generation ADD CONSTRAINT uq_kb_generation_document UNIQUE(document_id,id);
+ALTER TABLE kb_chunk ADD CONSTRAINT uq_kb_generation_ordinal UNIQUE(generation_id,ordinal);
+ALTER TABLE kb_document ADD CONSTRAINT fk_kb_document_resource FOREIGN KEY(knowledge_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE kb_document ADD CONSTRAINT fk_kb_document_owner FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE kb_document_version ADD CONSTRAINT fk_kb_version_document FOREIGN KEY(document_id) REFERENCES kb_document(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_document_version ADD CONSTRAINT fk_kb_version_file FOREIGN KEY(file_id) REFERENCES file_object(id);
+ALTER TABLE kb_document_version ADD CONSTRAINT fk_kb_version_resource FOREIGN KEY(knowledge_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE kb_document ADD CONSTRAINT fk_kb_document_current_source FOREIGN KEY(id,source_version) REFERENCES kb_document_version(document_id,source_version) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_document ADD CONSTRAINT fk_kb_document_active_generation FOREIGN KEY(id,active_generation_id) REFERENCES kb_index_generation(document_id,id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_index_generation ADD CONSTRAINT fk_kb_generation_source FOREIGN KEY(document_id,source_version) REFERENCES kb_document_version(document_id,source_version) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_index_generation ADD CONSTRAINT fk_kb_generation_model FOREIGN KEY(embedding_model_id) REFERENCES asset_resource(id);
+ALTER TABLE kb_index_generation ADD CONSTRAINT fk_kb_generation_revision FOREIGN KEY(embedding_revision_id) REFERENCES asset_revision(id);
+ALTER TABLE kb_chunk ADD CONSTRAINT fk_kb_chunk_resource FOREIGN KEY(knowledge_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE kb_chunk ADD CONSTRAINT fk_kb_chunk_source FOREIGN KEY(document_id,document_version) REFERENCES kb_document_version(document_id,source_version) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_chunk ADD CONSTRAINT fk_kb_chunk_generation FOREIGN KEY(document_id,generation_id) REFERENCES kb_index_generation(document_id,id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_chunk ADD CONSTRAINT fk_kb_chunk_file FOREIGN KEY(file_id) REFERENCES file_object(id);
+ALTER TABLE kb_job ADD CONSTRAINT fk_kb_job_resource FOREIGN KEY(knowledge_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE kb_job ADD CONSTRAINT fk_kb_job_document FOREIGN KEY(document_id) REFERENCES kb_document(id);
+ALTER TABLE kb_job ADD CONSTRAINT fk_kb_job_owner FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE kb_job ADD CONSTRAINT fk_kb_job_generation FOREIGN KEY(generation_id) REFERENCES kb_index_generation(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_job ADD CONSTRAINT fk_kb_job_revision FOREIGN KEY(embedding_revision_id) REFERENCES asset_revision(id);
+ALTER TABLE kb_index_generation ADD CONSTRAINT fk_kb_generation_job FOREIGN KEY(job_id) REFERENCES kb_job(id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_document ADD CONSTRAINT fk_kb_document_job FOREIGN KEY(latest_job_id) REFERENCES kb_job(id) DEFERRABLE INITIALLY DEFERRED;
+CREATE INDEX ix_kb_document_resource_status ON kb_document(knowledge_resource_id,document_status,id);
+CREATE INDEX ix_kb_version_file ON kb_document_version(file_id,status_cd,document_id);
+CREATE INDEX ix_kb_chunk_document_source ON kb_chunk(document_id,document_version);
+CREATE INDEX ix_kb_chunk_resource ON kb_chunk(knowledge_resource_id,generation_id);
+CREATE INDEX ix_kb_job_status ON kb_job(job_status,id);
+CREATE INDEX ix_kb_job_resource ON kb_job(knowledge_resource_id,status_cd,created_at);
+CREATE INDEX ix_kb_job_owner ON kb_job(owner_principal_id,status_cd,created_at);
+CREATE INDEX ix_kb_generation_collection ON kb_index_generation(collection_name,vector_endpoint);
+ALTER TABLE kb_document ADD CONSTRAINT uq_kb_document_resource UNIQUE(id,knowledge_resource_id);
+ALTER TABLE kb_document_version ADD CONSTRAINT fk_kb_version_document_resource FOREIGN KEY(document_id,knowledge_resource_id) REFERENCES kb_document(id,knowledge_resource_id) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_chunk ADD CONSTRAINT fk_kb_chunk_document_resource FOREIGN KEY(document_id,knowledge_resource_id) REFERENCES kb_document(id,knowledge_resource_id);
+ALTER TABLE kb_job ADD CONSTRAINT fk_kb_job_document_resource FOREIGN KEY(document_id,knowledge_resource_id) REFERENCES kb_document(id,knowledge_resource_id);
+ALTER TABLE kb_document_version ADD CONSTRAINT uq_kb_version_file UNIQUE(document_id,source_version,file_id);
+ALTER TABLE kb_chunk ADD CONSTRAINT fk_kb_chunk_source_file FOREIGN KEY(document_id,document_version,file_id) REFERENCES kb_document_version(document_id,source_version,file_id);
+ALTER TABLE kb_index_generation ADD CONSTRAINT uq_kb_generation_origin UNIQUE(document_id,original_generation_id);
+ALTER TABLE kb_index_generation ADD CONSTRAINT uq_kb_generation_source UNIQUE(document_id,source_version,id);
+
+-- checkpoint只引用真实导入的来源版本，不以previousIndex字段补造文档历史。
+ALTER TABLE kb_document ADD CONSTRAINT fk_kb_document_previous_source FOREIGN KEY(id,previous_source_version) REFERENCES kb_document_version(document_id,source_version) DEFERRABLE INITIALLY DEFERRED;
+ALTER TABLE kb_document ADD CONSTRAINT fk_kb_document_previous_source_file FOREIGN KEY(id,previous_source_version,previous_file_id) REFERENCES kb_document_version(document_id,source_version,file_id) DEFERRABLE INITIALLY DEFERRED;

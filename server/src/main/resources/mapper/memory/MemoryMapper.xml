@@ -1,0 +1,270 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.memory.MemoryMapper">
+  <resultMap id="MemoryRowMap" type="com.shenzhenenergy.newplatform.persistence.memory.MemoryRow">
+    <id property="id" column="id"/>
+    <result property="version" column="row_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="content" column="content"/>
+    <result property="contentHash" column="content_hash"/>
+    <result property="contentRevisionToken" column="content_revision_token"/>
+    <result property="contentUpdatedAt" column="content_updated_at"/>
+    <result property="memoryStatus" column="memory_status"/>
+    <result property="indexStatus" column="index_status"/>
+    <result property="vectorCollection" column="vector_collection"/>
+    <result property="vectorDimension" column="vector_dimension"/>
+    <result property="embeddingModelId" column="embedding_model_id"/>
+    <result property="embeddingRevisionId" column="embedding_revision_id"/>
+    <result property="embeddingModelVersion" column="embedding_model_version"/>
+    <result property="vectorEndpoint" column="vector_endpoint"/>
+    <result property="vectorCredentialRef" column="vector_credential_ref"/>
+      <result property="memoryCreatedAtIso" column="memory_created_at_iso"/>
+    <result property="memoryUpdatedAtIso" column="memory_updated_at_iso"/>
+    <result property="contentUpdatedAtIso" column="content_updated_at_iso"/>
+  </resultMap>
+  <sql id="MemoryRowColumns">id, row_version, status_cd, created_at, updated_at, owner_principal_id, content, content_hash, content_revision_token, content_updated_at, memory_status, index_status, vector_collection, vector_dimension, embedding_model_id, embedding_revision_id, embedding_model_version, vector_endpoint, vector_credential_ref, memory_created_at_iso, memory_updated_at_iso, content_updated_at_iso</sql>
+    <select id="findMemory" resultMap="MemoryRowMap">SELECT
+        <include refid="MemoryRowColumns"/>
+        FROM newplatform.personal_memory WHERE id=#{id}
+    </select>
+    <select id="listMemories" resultMap="MemoryRowMap">SELECT
+        <include refid="MemoryRowColumns"/>
+        FROM newplatform.personal_memory WHERE status_cd='VALID' ORDER BY created_at DESC,id
+    </select>
+    <insert id="insertMemory">INSERT INTO newplatform.personal_memory (id, row_version, status_cd, created_at,
+        updated_at, owner_principal_id, content, content_hash, content_revision_token, content_updated_at,
+        memory_status, index_status, vector_collection, vector_dimension, embedding_model_id, embedding_revision_id,
+        embedding_model_version, vector_endpoint, vector_credential_ref, memory_created_at_iso, memory_updated_at_iso,
+        content_updated_at_iso) VALUES (#{id,jdbcType=VARCHAR}, #{version,jdbcType=BIGINT},
+        #{statusCd,jdbcType=VARCHAR}, #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP},
+        #{ownerPrincipalId,jdbcType=VARCHAR}, #{content,jdbcType=VARCHAR}, #{contentHash,jdbcType=VARCHAR},
+        #{contentRevisionToken,jdbcType=VARCHAR}, #{contentUpdatedAt,jdbcType=TIMESTAMP},
+        #{memoryStatus,jdbcType=VARCHAR}, #{indexStatus,jdbcType=VARCHAR}, #{vectorCollection,jdbcType=VARCHAR},
+        #{vectorDimension,jdbcType=INTEGER}, #{embeddingModelId,jdbcType=VARCHAR},
+        #{embeddingRevisionId,jdbcType=VARCHAR}, #{embeddingModelVersion,jdbcType=BIGINT},
+        #{vectorEndpoint,jdbcType=VARCHAR}, #{vectorCredentialRef,jdbcType=VARCHAR},
+        #{memoryCreatedAtIso,jdbcType=VARCHAR}, #{memoryUpdatedAtIso,jdbcType=VARCHAR},
+        #{contentUpdatedAtIso,jdbcType=VARCHAR})
+    </insert>
+    <update id="updateMemory">UPDATE newplatform.personal_memory SET row_version=#{row.version,jdbcType=BIGINT},
+        status_cd=#{row.statusCd,jdbcType=VARCHAR}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}, owner_principal_id=#{row.ownerPrincipalId,jdbcType=VARCHAR},
+        content=#{row.content,jdbcType=VARCHAR}, content_hash=#{row.contentHash,jdbcType=VARCHAR},
+        content_revision_token=#{row.contentRevisionToken,jdbcType=VARCHAR},
+        content_updated_at=#{row.contentUpdatedAt,jdbcType=TIMESTAMP},
+        memory_status=#{row.memoryStatus,jdbcType=VARCHAR}, index_status=#{row.indexStatus,jdbcType=VARCHAR},
+        vector_collection=#{row.vectorCollection,jdbcType=VARCHAR},
+        vector_dimension=#{row.vectorDimension,jdbcType=INTEGER},
+        embedding_model_id=#{row.embeddingModelId,jdbcType=VARCHAR},
+        embedding_revision_id=#{row.embeddingRevisionId,jdbcType=VARCHAR},
+        embedding_model_version=#{row.embeddingModelVersion,jdbcType=BIGINT},
+        vector_endpoint=#{row.vectorEndpoint,jdbcType=VARCHAR},
+        vector_credential_ref=#{row.vectorCredentialRef,jdbcType=VARCHAR},
+        memory_created_at_iso=#{row.memoryCreatedAtIso,jdbcType=VARCHAR},
+        memory_updated_at_iso=#{row.memoryUpdatedAtIso,jdbcType=VARCHAR},
+        content_updated_at_iso=#{row.contentUpdatedAtIso,jdbcType=VARCHAR} WHERE id=#{row.id} AND
+        row_version=#{expectedVersion}
+    </update>
+  <resultMap id="MemoryAuditRowMap" type="com.shenzhenenergy.newplatform.persistence.memory.MemoryAuditRow">
+    <id property="id" column="id"/>
+    <result property="version" column="row_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="memoryId" column="memory_id"/>
+    <result property="sourceMemoryId" column="source_memory_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="actionCode" column="action_code"/>
+    <result property="contentHash" column="content_hash"/>
+    <result property="occurredAt" column="occurred_at"/>
+      <result property="occurredAtIso" column="occurred_at_iso"/>
+  </resultMap>
+  <sql id="MemoryAuditRowColumns">id, row_version, status_cd, created_at, updated_at, memory_id, source_memory_id, owner_principal_id, action_code, content_hash, occurred_at, occurred_at_iso</sql>
+    <select id="findMemoryAudit" resultMap="MemoryAuditRowMap">SELECT
+        <include refid="MemoryAuditRowColumns"/>
+        FROM newplatform.memory_audit WHERE id=#{id}
+    </select>
+    <select id="listMemoryAudits" resultMap="MemoryAuditRowMap">SELECT
+        <include refid="MemoryAuditRowColumns"/>
+        FROM newplatform.memory_audit WHERE status_cd='VALID' ORDER BY created_at DESC,id
+    </select>
+    <insert id="insertMemoryAudit">INSERT INTO newplatform.memory_audit (id, row_version, status_cd, created_at,
+        updated_at, memory_id, source_memory_id, owner_principal_id, action_code, content_hash, occurred_at,
+        occurred_at_iso) VALUES (#{id,jdbcType=VARCHAR}, #{version,jdbcType=BIGINT}, #{statusCd,jdbcType=VARCHAR},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP}, #{memoryId,jdbcType=VARCHAR},
+        #{sourceMemoryId,jdbcType=VARCHAR}, #{ownerPrincipalId,jdbcType=VARCHAR}, #{actionCode,jdbcType=VARCHAR},
+        #{contentHash,jdbcType=VARCHAR}, #{occurredAt,jdbcType=TIMESTAMP}, #{occurredAtIso,jdbcType=VARCHAR})
+    </insert>
+    <update id="updateMemoryAudit">UPDATE newplatform.memory_audit SET row_version=#{row.version,jdbcType=BIGINT},
+        status_cd=#{row.statusCd,jdbcType=VARCHAR}, created_at=#{row.createdAt,jdbcType=TIMESTAMP},
+        updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}, memory_id=#{row.memoryId,jdbcType=VARCHAR},
+        source_memory_id=#{row.sourceMemoryId,jdbcType=VARCHAR},
+        owner_principal_id=#{row.ownerPrincipalId,jdbcType=VARCHAR}, action_code=#{row.actionCode,jdbcType=VARCHAR},
+        content_hash=#{row.contentHash,jdbcType=VARCHAR}, occurred_at=#{row.occurredAt,jdbcType=TIMESTAMP},
+        occurred_at_iso=#{row.occurredAtIso,jdbcType=VARCHAR} WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+  <resultMap id="MemoryVectorJobRowMap" type="com.shenzhenenergy.newplatform.persistence.memory.MemoryVectorJobRow">
+    <id property="id" column="id"/>
+    <result property="version" column="row_version"/>
+    <result property="statusCd" column="status_cd"/>
+    <result property="createdAt" column="created_at"/>
+    <result property="updatedAt" column="updated_at"/>
+    <result property="memoryId" column="memory_id"/>
+    <result property="sourceMemoryId" column="source_memory_id"/>
+    <result property="ownerPrincipalId" column="owner_principal_id"/>
+    <result property="operation" column="operation"/>
+    <result property="jobStatus" column="job_status"/>
+    <result property="attempts" column="attempts"/>
+    <result property="nextAttemptAt" column="next_attempt_at"/>
+    <result property="vectorCollection" column="vector_collection"/>
+    <result property="vectorEndpoint" column="vector_endpoint"/>
+    <result property="vectorCredentialRef" column="vector_credential_ref"/>
+    <result property="embeddingModelId" column="embedding_model_id"/>
+    <result property="embeddingRevisionId" column="embedding_revision_id"/>
+    <result property="embeddingModelVersion" column="embedding_model_version"/>
+    <result property="vectorDimension" column="vector_dimension"/>
+    <result property="expectedContentHash" column="expected_content_hash"/>
+    <result property="expectedContentRevisionToken" column="expected_content_revision_token"/>
+    <result property="errorCode" column="error_code"/>
+    <result property="errorMessage" column="error_message"/>
+      <result property="jobCreatedAtIso" column="job_created_at_iso"/>
+    <result property="stateUpdatedAtIso" column="state_updated_at_iso"/>
+    <result property="nextAttemptAtIso" column="next_attempt_at_iso"/>
+  </resultMap>
+  <sql id="MemoryVectorJobRowColumns">id, row_version, status_cd, created_at, updated_at, memory_id, source_memory_id, owner_principal_id, operation, job_status, attempts, next_attempt_at, vector_collection, vector_endpoint, vector_credential_ref, embedding_model_id, embedding_revision_id, embedding_model_version, vector_dimension, expected_content_hash, expected_content_revision_token, error_code, error_message, job_created_at_iso, state_updated_at_iso, next_attempt_at_iso</sql>
+    <select id="findMemoryVectorJob" resultMap="MemoryVectorJobRowMap">SELECT
+        <include refid="MemoryVectorJobRowColumns"/>
+        FROM newplatform.memory_vector_job WHERE id=#{id}
+    </select>
+    <select id="listMemoryVectorJobs" resultMap="MemoryVectorJobRowMap">SELECT
+        <include refid="MemoryVectorJobRowColumns"/>
+        FROM newplatform.memory_vector_job WHERE status_cd='VALID' ORDER BY created_at DESC,id
+    </select>
+    <insert id="insertMemoryVectorJob">INSERT INTO newplatform.memory_vector_job (id, row_version, status_cd,
+        created_at, updated_at, memory_id, source_memory_id, owner_principal_id, operation, job_status, attempts,
+        next_attempt_at, vector_collection, vector_endpoint, vector_credential_ref, embedding_model_id,
+        embedding_revision_id, embedding_model_version, vector_dimension, expected_content_hash,
+        expected_content_revision_token, error_code, error_message, job_created_at_iso, state_updated_at_iso,
+        next_attempt_at_iso) VALUES (#{id,jdbcType=VARCHAR}, #{version,jdbcType=BIGINT}, #{statusCd,jdbcType=VARCHAR},
+        #{createdAt,jdbcType=TIMESTAMP}, #{updatedAt,jdbcType=TIMESTAMP}, #{memoryId,jdbcType=VARCHAR},
+        #{sourceMemoryId,jdbcType=VARCHAR}, #{ownerPrincipalId,jdbcType=VARCHAR}, #{operation,jdbcType=VARCHAR},
+        #{jobStatus,jdbcType=VARCHAR}, #{attempts,jdbcType=INTEGER}, #{nextAttemptAt,jdbcType=TIMESTAMP},
+        #{vectorCollection,jdbcType=VARCHAR}, #{vectorEndpoint,jdbcType=VARCHAR},
+        #{vectorCredentialRef,jdbcType=VARCHAR}, #{embeddingModelId,jdbcType=VARCHAR},
+        #{embeddingRevisionId,jdbcType=VARCHAR}, #{embeddingModelVersion,jdbcType=BIGINT},
+        #{vectorDimension,jdbcType=INTEGER}, #{expectedContentHash,jdbcType=VARCHAR},
+        #{expectedContentRevisionToken,jdbcType=VARCHAR}, #{errorCode,jdbcType=VARCHAR},
+        #{errorMessage,jdbcType=VARCHAR}, #{jobCreatedAtIso,jdbcType=VARCHAR}, #{stateUpdatedAtIso,jdbcType=VARCHAR},
+        #{nextAttemptAtIso,jdbcType=VARCHAR})
+    </insert>
+    <update id="updateMemoryVectorJob">UPDATE newplatform.memory_vector_job SET
+        row_version=#{row.version,jdbcType=BIGINT}, status_cd=#{row.statusCd,jdbcType=VARCHAR},
+        created_at=#{row.createdAt,jdbcType=TIMESTAMP}, updated_at=#{row.updatedAt,jdbcType=TIMESTAMP},
+        memory_id=#{row.memoryId,jdbcType=VARCHAR}, source_memory_id=#{row.sourceMemoryId,jdbcType=VARCHAR},
+        owner_principal_id=#{row.ownerPrincipalId,jdbcType=VARCHAR}, operation=#{row.operation,jdbcType=VARCHAR},
+        job_status=#{row.jobStatus,jdbcType=VARCHAR}, attempts=#{row.attempts,jdbcType=INTEGER},
+        next_attempt_at=#{row.nextAttemptAt,jdbcType=TIMESTAMP},
+        vector_collection=#{row.vectorCollection,jdbcType=VARCHAR},
+        vector_endpoint=#{row.vectorEndpoint,jdbcType=VARCHAR},
+        vector_credential_ref=#{row.vectorCredentialRef,jdbcType=VARCHAR},
+        embedding_model_id=#{row.embeddingModelId,jdbcType=VARCHAR},
+        embedding_revision_id=#{row.embeddingRevisionId,jdbcType=VARCHAR},
+        embedding_model_version=#{row.embeddingModelVersion,jdbcType=BIGINT},
+        vector_dimension=#{row.vectorDimension,jdbcType=INTEGER},
+        expected_content_hash=#{row.expectedContentHash,jdbcType=VARCHAR},
+        expected_content_revision_token=#{row.expectedContentRevisionToken,jdbcType=VARCHAR},
+        error_code=#{row.errorCode,jdbcType=VARCHAR}, error_message=#{row.errorMessage,jdbcType=VARCHAR},
+        job_created_at_iso=#{row.jobCreatedAtIso,jdbcType=VARCHAR},
+        state_updated_at_iso=#{row.stateUpdatedAtIso,jdbcType=VARCHAR},
+        next_attempt_at_iso=#{row.nextAttemptAtIso,jdbcType=VARCHAR} WHERE id=#{row.id} AND
+        row_version=#{expectedVersion}
+    </update>
+
+    <select id="listMemoriesByOwner" resultMap="MemoryRowMap">SELECT
+        <include refid="MemoryRowColumns"/>
+        FROM newplatform.personal_memory WHERE owner_principal_id=#{ownerId} AND status_cd='VALID' AND
+        memory_status='ACTIVE' <if test="indexedOnly">AND index_status='INDEXED'</if> ORDER BY created_at DESC,id
+    </select>
+    <select id="listMemoryVectorJobsByOwner" resultMap="MemoryVectorJobRowMap">SELECT
+        <include refid="MemoryVectorJobRowColumns"/>
+        FROM newplatform.memory_vector_job WHERE owner_principal_id=#{ownerId} AND status_cd='VALID' ORDER BY created_at
+        DESC,id
+    </select>
+    <select id="listMemoryVectorJobsByMemory" resultMap="MemoryVectorJobRowMap">SELECT
+        <include refid="MemoryVectorJobRowColumns"/>
+        FROM newplatform.memory_vector_job WHERE source_memory_id=#{memoryId} AND status_cd='VALID' ORDER BY
+        created_at,id
+    </select>
+    <select id="listDueMemoryVectorJobs" resultMap="MemoryVectorJobRowMap">SELECT
+        <include refid="MemoryVectorJobRowColumns"/>
+        FROM newplatform.memory_vector_job WHERE status_cd='VALID' AND job_status IN ('QUEUED','FAILED') AND
+        (next_attempt_at IS NULL OR next_attempt_at &lt;=#{now,jdbcType=TIMESTAMP}) ORDER BY next_attempt_at NULLS
+        FIRST,created_at,id
+    </select>
+    <select id="listRunningMemoryVectorJobs" resultMap="MemoryVectorJobRowMap">SELECT
+        <include refid="MemoryVectorJobRowColumns"/>
+        FROM newplatform.memory_vector_job WHERE status_cd='VALID' AND job_status='RUNNING' ORDER BY created_at,id
+    </select>
+    <select id="listMemoryAuditsByMemory" resultMap="MemoryAuditRowMap">SELECT
+        <include refid="MemoryAuditRowColumns"/>
+        FROM newplatform.memory_audit WHERE source_memory_id=#{memoryId} AND status_cd='VALID' ORDER BY occurred_at,id
+    </select>
+  <!-- 标签数组顺序属于业务内容；序号与关系行一起保存，不能按标签文本排序。 -->
+  <resultMap id="MemoryTagMap" type="com.shenzhenenergy.newplatform.persistence.memory.MemoryTagRow"><id column="memory_id" property="memoryId"/><id column="ordinal" property="ordinal"/><result column="tag" property="tag"/><result column="status_cd" property="statusCd"/><result column="row_version" property="version"/><result column="created_at" property="createdAt"/><result column="updated_at" property="updatedAt"/></resultMap>
+    <select id="listMemoryTags" resultMap="MemoryTagMap">SELECT * FROM newplatform.memory_tag WHERE
+        memory_id=#{memoryId} ORDER BY ordinal,tag
+    </select>
+    <select id="findMemoryTag" resultMap="MemoryTagMap">SELECT * FROM newplatform.memory_tag WHERE memory_id=#{memoryId}
+        AND ordinal=#{ordinal,jdbcType=INTEGER}
+    </select>
+    <insert id="insertMemoryTag">INSERT INTO
+        newplatform.memory_tag(memory_id,tag,ordinal,status_cd,row_version,created_at,updated_at)
+        VALUES(#{memoryId},#{tag},#{ordinal,jdbcType=INTEGER},#{statusCd},#{version},#{createdAt,jdbcType=TIMESTAMP},#{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateMemoryTag">UPDATE newplatform.memory_tag SET
+        tag=#{row.tag},status_cd=#{row.statusCd},row_version=#{row.version},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE memory_id=#{row.memoryId} AND ordinal=#{row.ordinal,jdbcType=INTEGER} AND row_version=#{expectedVersion}
+    </update>
+    <delete id="eraseMemoryTags">DELETE FROM newplatform.memory_tag WHERE memory_id=#{memoryId}</delete>
+
+
+  <!-- 记忆正文和标签共享同一筛选条件；EXISTS避免重复标签扩大计数。 -->
+  <sql id="CatalogMemoryFilter">owner_principal_id=#{ownerId} AND status_cd='VALID' AND memory_status='ACTIVE'
+    <if test="status != null and status != ''"> AND memory_status=#{status}</if>
+      <if test="tag != null and tag != ''">AND EXISTS (SELECT 1 FROM newplatform.memory_tag t WHERE
+          t.memory_id=personal_memory.id AND t.status_cd='VALID' AND t.tag=#{tag})
+      </if>
+    <if test="q != null and q != ''"> AND (POSITION(LOWER(#{q}) IN LOWER(content)) &gt; 0 OR EXISTS
+        (SELECT 1 FROM newplatform.memory_tag t WHERE t.memory_id=personal_memory.id AND t.status_cd='VALID' AND
+        POSITION(LOWER(#{q}) IN LOWER(t.tag)) &gt; 0))
+    </if>
+  </sql>
+  <sql id="CatalogMemoryJobFilter">owner_principal_id=#{ownerId} AND status_cd='VALID'
+    <if test="status != null and status != ''"> AND job_status=#{status}</if>
+    <if test="kind != null and kind != ''"> AND operation=#{kind}</if>
+    <if test="q != null and q != ''"> AND POSITION(LOWER(#{q}) IN LOWER(id || ' ' || COALESCE(source_memory_id,'') || ' ' || operation || ' ' || COALESCE(error_message,''))) &gt; 0</if>
+  </sql>
+    <select id="queryMemories" resultMap="MemoryRowMap">SELECT
+        <include refid="MemoryRowColumns"/>
+        FROM newplatform.personal_memory WHERE
+        <include refid="CatalogMemoryFilter"/>
+        ORDER BY created_at DESC,id
+        <if test="page != null">LIMIT #{page.pageSize} OFFSET #{page.offset}</if>
+    </select>
+    <select id="countMemories" resultType="long">SELECT COUNT(*) FROM newplatform.personal_memory WHERE
+        <include refid="CatalogMemoryFilter"/>
+    </select>
+    <select id="queryMemoryJobs" resultMap="MemoryVectorJobRowMap">SELECT
+        <include refid="MemoryVectorJobRowColumns"/>
+        FROM newplatform.memory_vector_job WHERE
+        <include refid="CatalogMemoryJobFilter"/>
+        ORDER BY created_at DESC,id
+        <if test="page != null">LIMIT #{page.pageSize} OFFSET #{page.offset}</if>
+    </select>
+    <select id="countMemoryJobs" resultType="long">SELECT COUNT(*) FROM newplatform.memory_vector_job WHERE
+        <include refid="CatalogMemoryJobFilter"/>
+    </select>
+</mapper>

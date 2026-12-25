@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.runtime.CreationMapper">
+  <sql id="ProposalColumns">id,owner_principal_id AS "ownerPrincipalId",session_id AS "sessionId",run_id AS "runId",active_run_id AS "activeRunId",interaction_id AS "interactionId",surface_id AS "surfaceId",resource_type AS "resourceType",revision,proposal_hash AS "proposalHash",phase,proposal_data AS "proposalData",confirmed_revision AS "confirmedRevision",confirmation_request_id AS "confirmationRequestId",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="findProposal" resultType="com.shenzhenenergy.newplatform.persistence.runtime.CreationRows$ProposalRow">
+        SELECT
+        <include refid="ProposalColumns"/>
+        FROM newplatform.runtime_creation_proposal WHERE id=#{id}
+    </select>
+    <select id="findActiveRun" resultType="com.shenzhenenergy.newplatform.persistence.runtime.CreationRows$ProposalRow">
+        SELECT
+        <include refid="ProposalColumns"/>
+        FROM newplatform.runtime_creation_proposal WHERE active_run_id=#{run} AND status_cd='VALID'
+    </select>
+    <insert id="insertProposal">INSERT INTO
+        newplatform.runtime_creation_proposal(id,owner_principal_id,session_id,run_id,active_run_id,interaction_id,surface_id,resource_type,revision,proposal_hash,phase,proposal_data,confirmed_revision,confirmation_request_id,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.ownerPrincipalId},#{row.sessionId},#{row.runId},#{row.activeRunId},#{row.interactionId},#{row.surfaceId},#{row.resourceType},#{row.revision},#{row.proposalHash},#{row.phase},#{row.proposalData},#{row.confirmedRevision},#{row.confirmationRequestId},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateProposal">UPDATE newplatform.runtime_creation_proposal SET
+        active_run_id=#{row.activeRunId},interaction_id=#{row.interactionId},revision=#{row.revision},proposal_hash=#{row.proposalHash},phase=#{row.phase},proposal_data=#{row.proposalData},confirmed_revision=#{row.confirmedRevision},confirmation_request_id=#{row.confirmationRequestId},row_version=#{row.version},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected} AND status_cd='VALID'
+    </update>
+  <sql id="StepColumns">id,proposal_id AS "proposalId",step_key AS "stepKey",confirmed_revision AS "confirmedRevision",payload_hash AS "payloadHash",last_business_run_id AS "lastBusinessRunId",operation_kind AS "operationKind",resource_type AS "resourceType",step_status AS "stepStatus",target_id AS "targetId",target_version_id AS "targetVersionId",document_id AS "documentId",job_id AS "jobId",error_code AS "errorCode",result_data AS "resultData",row_version AS "version",status_cd AS "statusCd",created_at AS "createdAt",updated_at AS "updatedAt"</sql>
+    <select id="listSteps" resultType="com.shenzhenenergy.newplatform.persistence.runtime.CreationRows$StepRow">SELECT
+        <include refid="StepColumns"/>
+        FROM newplatform.runtime_creation_step WHERE proposal_id=#{proposal} AND status_cd='VALID' ORDER BY
+        created_at,id
+    </select>
+    <insert id="insertStep">INSERT INTO
+        newplatform.runtime_creation_step(id,proposal_id,step_key,confirmed_revision,payload_hash,last_business_run_id,operation_kind,resource_type,step_status,target_id,target_version_id,document_id,job_id,error_code,result_data,row_version,status_cd,created_at,updated_at)
+        VALUES(#{row.id},#{row.proposalId},#{row.stepKey},#{row.confirmedRevision},#{row.payloadHash},#{row.lastBusinessRunId},#{row.operationKind},#{row.resourceType},#{row.stepStatus},#{row.targetId},#{row.targetVersionId},#{row.documentId},#{row.jobId},#{row.errorCode},#{row.resultData},#{row.version},#{row.statusCd},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="updateStep">UPDATE newplatform.runtime_creation_step SET
+        confirmed_revision=#{row.confirmedRevision},payload_hash=#{row.payloadHash},last_business_run_id=#{row.lastBusinessRunId},step_status=#{row.stepStatus},target_id=#{row.targetId},target_version_id=#{row.targetVersionId},document_id=#{row.documentId},job_id=#{row.jobId},error_code=#{row.errorCode},result_data=#{row.resultData},row_version=#{row.version},updated_at=#{row.updatedAt}
+        WHERE id=#{row.id} AND row_version=#{expected} AND step_status&lt;&gt;'SUCCEEDED' AND status_cd='VALID'
+    </update>
+    <select id="usedActionKey" resultType="int">SELECT count(*) FROM newplatform.runtime_interaction WHERE
+        (creation_proposal_id=#{proposal} OR node_id LIKE ('creation:' || #{proposal} || ':r%')) AND
+        response_request_id=#{key} AND interaction_status='RESPONDED' AND status_cd='VALID'
+    </select>
+</mapper>

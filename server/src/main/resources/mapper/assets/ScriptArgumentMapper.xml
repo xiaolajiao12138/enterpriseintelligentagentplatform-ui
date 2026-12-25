@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.ScriptArgumentMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$ScriptArgument">
+    <result column="package_id" property="packageId" />
+    <result column="ordinal" property="ordinal" />
+    <result column="argument_name" property="argumentName" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        package_id,ordinal,argument_name,status_cd,row_version,created_at,updated_at FROM newplatform.script_argument
+        WHERE package_id=#{packageId} AND ordinal=#{ordinal}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.script_argument
+        (package_id,ordinal,argument_name,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.packageId},#{row.ordinal},#{row.argumentName},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.script_argument SET
+        argument_name=#{row.argumentName},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE package_id=#{row.packageId} AND ordinal=#{row.ordinal} AND row_version=#{expectedVersion}
+    </update>
+    <select id="list" resultMap="row">SELECT
+        package_id,ordinal,argument_name,status_cd,row_version,created_at,updated_at FROM newplatform.script_argument
+        WHERE package_id=#{parentId} AND status_cd='VALID' ORDER BY ordinal
+    </select>
+    <select id="deleted" resultMap="row">SELECT
+        package_id,ordinal,argument_name,status_cd,row_version,created_at,updated_at FROM newplatform.script_argument
+        WHERE package_id=#{parentId} AND status_cd='DELETED' ORDER BY ordinal
+    </select>
+    <update id="retire">UPDATE newplatform.script_argument SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE package_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+</mapper>

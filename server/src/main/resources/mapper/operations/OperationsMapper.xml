@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.operations.OperationsMapper">
+  <sql id="AuditColumns">id, actor_ref, run_id, execution_ref, resource_ref, api_key_id, request_id, module, action_code, occurred_at, duration_ms, error_code, error_type, tool_name, details, body_field_mask, chain_sequence, previous_hash, event_hash, hash_format_version, hash_body_json, status_cd, row_version AS version, created_at, updated_at</sql>
+    <select id="findAudit" resultType="com.shenzhenenergy.newplatform.persistence.operations.AuditRow">SELECT
+        <include refid="AuditColumns"/>
+        FROM newplatform.ops_audit_event WHERE id=#{id}
+    </select>
+    <insert id="insertAudit">INSERT INTO newplatform.ops_audit_event
+        (id,actor_ref,run_id,execution_ref,resource_ref,api_key_id,request_id,module,action_code,occurred_at,duration_ms,error_code,error_type,tool_name,details,body_field_mask,chain_sequence,previous_hash,event_hash,hash_format_version,hash_body_json,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{id,jdbcType=VARCHAR},#{actorRef,jdbcType=VARCHAR},#{runId,jdbcType=VARCHAR},#{executionRef,jdbcType=VARCHAR},#{resourceRef,jdbcType=VARCHAR},#{apiKeyId,jdbcType=VARCHAR},#{requestId,jdbcType=VARCHAR},#{module,jdbcType=VARCHAR},#{actionCode,jdbcType=VARCHAR},#{occurredAt,jdbcType=TIMESTAMP},#{durationMs,jdbcType=BIGINT},#{errorCode,jdbcType=VARCHAR},#{errorType,jdbcType=VARCHAR},#{toolName,jdbcType=VARCHAR},#{details,jdbcType=VARCHAR},#{bodyFieldMask,jdbcType=INTEGER},#{chainSequence,jdbcType=BIGINT},#{previousHash,jdbcType=VARCHAR},#{eventHash,jdbcType=VARCHAR},#{hashFormatVersion,jdbcType=INTEGER},#{hashBodyJson,jdbcType=VARCHAR},#{statusCd,jdbcType=VARCHAR},#{version,jdbcType=BIGINT},#{createdAt,jdbcType=TIMESTAMP},#{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+  <sql id="AuditHeadColumns">id, sequence, hash, audit_event_id, status_cd, row_version AS version, created_at, updated_at</sql>
+    <select id="findAuditHead" resultType="com.shenzhenenergy.newplatform.persistence.operations.AuditHeadRow">SELECT
+        <include refid="AuditHeadColumns"/>
+        FROM newplatform.ops_audit_chain_head WHERE id=#{id}
+    </select>
+    <select id="listAuditHeads" resultType="com.shenzhenenergy.newplatform.persistence.operations.AuditHeadRow">SELECT
+        <include refid="AuditHeadColumns"/>
+        FROM newplatform.ops_audit_chain_head WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertAuditHead">INSERT INTO newplatform.ops_audit_chain_head
+        (id,sequence,hash,audit_event_id,status_cd,row_version,created_at,updated_at) VALUES
+        (#{id,jdbcType=VARCHAR},#{sequence,jdbcType=BIGINT},#{hash,jdbcType=VARCHAR},#{auditEventId,jdbcType=VARCHAR},#{statusCd,jdbcType=VARCHAR},#{version,jdbcType=BIGINT},#{createdAt,jdbcType=TIMESTAMP},#{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateAuditHead">UPDATE newplatform.ops_audit_chain_head SET
+        sequence=#{row.sequence,jdbcType=BIGINT},hash=#{row.hash,jdbcType=VARCHAR},audit_event_id=#{row.auditEventId,jdbcType=VARCHAR},status_cd=#{row.statusCd,jdbcType=VARCHAR},row_version=#{row.version,jdbcType=BIGINT},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expected} AND status_cd='VALID'
+    </update>
+  <sql id="RetentionPolicyColumns">id, maintained_by_ref, session_days, file_days, knowledge_days, usage_days, audit_days, status_cd, row_version AS version, created_at, updated_at</sql>
+    <select id="findRetentionPolicy"
+            resultType="com.shenzhenenergy.newplatform.persistence.operations.RetentionPolicyRow">SELECT
+        <include refid="RetentionPolicyColumns"/>
+        FROM newplatform.ops_retention_policy WHERE id=#{id}
+    </select>
+    <select id="listRetentionPolicies"
+            resultType="com.shenzhenenergy.newplatform.persistence.operations.RetentionPolicyRow">SELECT
+        <include refid="RetentionPolicyColumns"/>
+        FROM newplatform.ops_retention_policy WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertRetentionPolicy">INSERT INTO newplatform.ops_retention_policy
+        (id,maintained_by_ref,session_days,file_days,knowledge_days,usage_days,audit_days,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{id,jdbcType=VARCHAR},#{maintainedByRef,jdbcType=VARCHAR},#{sessionDays,jdbcType=INTEGER},#{fileDays,jdbcType=INTEGER},#{knowledgeDays,jdbcType=INTEGER},#{usageDays,jdbcType=INTEGER},#{auditDays,jdbcType=INTEGER},#{statusCd,jdbcType=VARCHAR},#{version,jdbcType=BIGINT},#{createdAt,jdbcType=TIMESTAMP},#{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateRetentionPolicy">UPDATE newplatform.ops_retention_policy SET
+        maintained_by_ref=#{row.maintainedByRef,jdbcType=VARCHAR},session_days=#{row.sessionDays,jdbcType=INTEGER},file_days=#{row.fileDays,jdbcType=INTEGER},knowledge_days=#{row.knowledgeDays,jdbcType=INTEGER},usage_days=#{row.usageDays,jdbcType=INTEGER},audit_days=#{row.auditDays,jdbcType=INTEGER},status_cd=#{row.statusCd,jdbcType=VARCHAR},row_version=#{row.version,jdbcType=BIGINT},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expected} AND status_cd='VALID'
+    </update>
+    <update id="deleteRetentionPolicy">UPDATE newplatform.ops_retention_policy SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="ArchiveColumns">id, source_domain, source_kind, source_id, source_version, owner_ref, resource_ref, anchor_at, archived_at, content_hash, archive_path, archive_status, error_code, original_data_retained, source_format, status_cd, row_version AS version, created_at, updated_at</sql>
+    <select id="findArchive" resultType="com.shenzhenenergy.newplatform.persistence.operations.ArchiveRow">SELECT
+        <include refid="ArchiveColumns"/>
+        FROM newplatform.ops_archive WHERE id=#{id}
+    </select>
+    <insert id="insertArchive">INSERT INTO newplatform.ops_archive
+        (id,source_domain,source_kind,source_id,source_version,owner_ref,resource_ref,anchor_at,archived_at,content_hash,archive_path,archive_status,error_code,original_data_retained,source_format,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{id,jdbcType=VARCHAR},#{sourceDomain,jdbcType=VARCHAR},#{sourceKind,jdbcType=VARCHAR},#{sourceId,jdbcType=VARCHAR},#{sourceVersion,jdbcType=BIGINT},#{ownerRef,jdbcType=VARCHAR},#{resourceRef,jdbcType=VARCHAR},#{anchorAt,jdbcType=TIMESTAMP},#{archivedAt,jdbcType=TIMESTAMP},#{contentHash,jdbcType=VARCHAR},#{archivePath,jdbcType=VARCHAR},#{archiveStatus,jdbcType=VARCHAR},#{errorCode,jdbcType=VARCHAR},#{originalDataRetained,jdbcType=BOOLEAN},#{sourceFormat,jdbcType=VARCHAR},#{statusCd,jdbcType=VARCHAR},#{version,jdbcType=BIGINT},#{createdAt,jdbcType=TIMESTAMP},#{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateArchive">UPDATE newplatform.ops_archive SET
+        source_domain=#{row.sourceDomain,jdbcType=VARCHAR},source_kind=#{row.sourceKind,jdbcType=VARCHAR},source_id=#{row.sourceId,jdbcType=VARCHAR},source_version=#{row.sourceVersion,jdbcType=BIGINT},owner_ref=#{row.ownerRef,jdbcType=VARCHAR},resource_ref=#{row.resourceRef,jdbcType=VARCHAR},anchor_at=#{row.anchorAt,jdbcType=TIMESTAMP},archived_at=#{row.archivedAt,jdbcType=TIMESTAMP},content_hash=#{row.contentHash,jdbcType=VARCHAR},archive_path=#{row.archivePath,jdbcType=VARCHAR},archive_status=#{row.archiveStatus,jdbcType=VARCHAR},error_code=#{row.errorCode,jdbcType=VARCHAR},original_data_retained=#{row.originalDataRetained,jdbcType=BOOLEAN},source_format=#{row.sourceFormat,jdbcType=VARCHAR},status_cd=#{row.statusCd,jdbcType=VARCHAR},row_version=#{row.version,jdbcType=BIGINT},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expected} AND status_cd='VALID'
+    </update>
+    <update id="deleteArchive">UPDATE newplatform.ops_archive SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <select id="auditOrganizations" resultType="com.shenzhenenergy.newplatform.persistence.operations.AuditOrgRow">
+        SELECT audit_id,org_id,ordinal,status_cd,row_version AS version,created_at,updated_at FROM
+        newplatform.ops_audit_org WHERE audit_id=#{id} ORDER BY ordinal,org_id
+    </select>
+    <insert id="insertAuditOrganization">INSERT INTO newplatform.ops_audit_org
+        (audit_id,org_id,ordinal,status_cd,row_version,created_at,updated_at) VALUES
+        (#{auditId,jdbcType=VARCHAR},#{orgId,jdbcType=VARCHAR},#{ordinal,jdbcType=INTEGER},#{statusCd,jdbcType=VARCHAR},#{version,jdbcType=BIGINT},#{createdAt,jdbcType=TIMESTAMP},#{updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <select id="runExists" resultType="boolean">SELECT EXISTS (SELECT 1 FROM newplatform.runtime_run WHERE id=#{id})
+    </select>
+    <select id="chainedAuditCount" resultType="long">SELECT COUNT(*) FROM newplatform.ops_audit_event WHERE
+        chain_sequence IS NOT NULL
+    </select>
+    <select id="scanAudits" resultType="com.shenzhenenergy.newplatform.persistence.operations.AuditRow">SELECT
+        <include refid="AuditColumns"/>
+        FROM newplatform.ops_audit_event WHERE id &gt; #{after} ORDER BY id LIMIT #{limit}
+    </select>
+    <select id="pageArchives" resultType="com.shenzhenenergy.newplatform.persistence.operations.ArchiveRow">SELECT
+        <include refid="ArchiveColumns"/>
+        FROM newplatform.ops_archive WHERE status_cd='VALID' AND id &gt; #{after} ORDER BY id LIMIT #{limit}
+    </select>
+    <select id="queryArchivePage" resultType="com.shenzhenenergy.newplatform.persistence.operations.ArchiveRow">SELECT
+        <include refid="ArchiveColumns"/>
+        FROM newplatform.ops_archive WHERE status_cd='VALID' ORDER BY archived_at,id LIMIT #{limit} OFFSET #{offset}
+    </select>
+    <select id="countArchives" resultType="long">SELECT COUNT(*) FROM newplatform.ops_archive WHERE status_cd='VALID'
+    </select>
+    <!-- 按当前有效目录统一展开本级及全部下级，列表、计数和聚合复用同一范围。 -->
+    <sql id="OrganizationScope">
+        <if test="orgId != null and orgId != ''">
+            WITH RECURSIVE organization_subtree(id) AS (
+            SELECT id FROM newplatform.iam_org WHERE id=#{orgId} AND enabled AND directory_present AND synced_at IS NOT
+            NULL AND
+            status_cd='VALID'
+            UNION
+            SELECT child.id FROM newplatform.iam_org child JOIN organization_subtree parent ON child.parent_id=parent.id
+            WHERE child.enabled AND child.directory_present AND child.synced_at IS NOT NULL AND child.status_cd='VALID'
+            )
+        </if>
+    </sql>
+  <!-- 审计组织筛选用EXISTS，不把一条审计按多个组织重复分页。 -->
+  <sql id="AuditWhere">
+    WHERE a.status_cd='VALID'
+      <if test="auditId != null and auditId != ''">AND a.id=#{auditId}</if>
+    <if test="principalId != null and principalId != ''">AND a.actor_ref=#{principalId}</if>
+    <if test="userId != null and userId != ''">AND a.actor_ref=#{userId}</if>
+      <if test="orgId != null and orgId != ''">AND EXISTS (SELECT 1 FROM newplatform.ops_audit_org o WHERE
+          o.audit_id=a.id AND
+          o.org_id IN (SELECT id FROM organization_subtree))
+      </if>
+    <if test="resourceId != null and resourceId != ''">AND a.resource_ref=#{resourceId}</if>
+    <if test="action != null and action != ''">AND a.action_code=#{action}</if>
+    <if test="module != null and module != ''">AND a.module=#{module}</if>
+    <if test="from != null">AND a.occurred_at &gt;= #{from,jdbcType=TIMESTAMP}</if>
+    <if test="to != null">AND a.occurred_at &lt; #{to,jdbcType=TIMESTAMP}</if>
+      <!-- PG 9.2 无 JSON 提取运算。v1 写入器固定 details 的 operation/schemaVersion/outcome 前缀。 -->
+      <if test="status != null and status != ''">
+          AND COALESCE(SUBSTRING(a.details FROM
+          '^[{]"operation":[{]"schemaVersion":1,"outcome":"(SUCCEEDED|DENIED|FAILED)"'),
+          CASE WHEN a.action_code LIKE '%FAILED' THEN 'FAILED' WHEN a.action_code LIKE '%SUCCEEDED' THEN 'SUCCEEDED'
+          ELSE 'RECORDED' END)=#{status}
+      </if>
+    <if test="mcpOnly">AND a.module='MCP' AND LEFT(a.action_code,11)='CAPABILITY_'</if>
+      <if test="q != null and q != ''">AND LOWER(CONCAT_WS('
+          ',a.id,a.actor_ref,a.run_id,a.execution_ref,a.request_id,a.api_key_id,a.resource_ref,a.module,a.action_code,a.tool_name,a.error_code,a.error_type))
+          LIKE '%' || LOWER(#{q}) || '%'
+      </if>
+  </sql>
+  <select id="queryAudits" resultType="com.shenzhenenergy.newplatform.persistence.operations.AuditRow">
+      <include refid="OrganizationScope"/>
+      SELECT
+      <include refid="AuditColumns"/>
+      FROM newplatform.ops_audit_event a
+      <include refid="AuditWhere"/>
+    <if test="beforeAt != null">AND (a.occurred_at &lt; #{beforeAt,jdbcType=TIMESTAMP} OR (a.occurred_at=#{beforeAt,jdbcType=TIMESTAMP} AND a.id &lt; #{beforeId}))</if>
+    ORDER BY a.occurred_at DESC,a.id DESC <if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if>
+  </select>
+    <select id="countAudits" resultType="long">
+        <include refid="OrganizationScope"/>
+        SELECT COUNT(*) FROM newplatform.ops_audit_event a
+        <include refid="AuditWhere"/>
+    </select>
+    <!-- 包含原样保留的发布墓碑；重复精确版本不猜测，空集合绝不扩大读取范围。 -->
+    <select id="publishedAuditTargets"
+            resultType="com.shenzhenenergy.newplatform.persistence.operations.OperationsData$PublishedAuditTarget">
+        SELECT resource_id,published_version,MIN(resource_type) AS type,MIN(name) AS name
+        FROM newplatform.asset_revision WHERE revision_kind='PUBLISHED' AND
+        <choose>
+            <when test="versions != null and versions.size() > 0">(resource_id,published_version) IN
+                <foreach collection="versions" item="version" open="(" separator="," close=")">
+                    (#{version.resourceId},#{version.publishedVersion})
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+        GROUP BY resource_id,published_version HAVING COUNT(*)=1
+    </select>
+  <!-- 运行元数据投影不选择输入、结果、事件、提示或模型响应正文。 -->
+  <sql id="TraceWhere">
+    WHERE r.status_cd='VALID'
+    <if test="principalId != null and principalId != ''">AND r.owner_principal_id=#{principalId}</if>
+    <if test="userId != null and userId != ''">AND r.owner_principal_id=#{userId}</if>
+    <if test="resourceId != null and resourceId != ''">AND r.entry_resource_id=#{resourceId}</if>
+    <if test="status != null and status != ''">AND r.run_status=#{status}</if>
+    <if test="action != null and action != ''">AND 1=0</if>
+    <if test="module != null and module != ''">AND 1=0</if>
+    <if test="from != null">AND r.accepted_at &gt;= #{from,jdbcType=TIMESTAMP}</if>
+    <if test="to != null">AND r.accepted_at &lt; #{to,jdbcType=TIMESTAMP}</if>
+    <if test="orgId != null and orgId != ''">AND (
+        EXISTS (SELECT 1 FROM newplatform.meter_model_call c JOIN newplatform.meter_call_org o ON o.call_id=c.id WHERE
+        c.run_id=r.id AND
+        c.status_cd='VALID' AND o.status_cd='VALID' AND o.org_id IN (SELECT id FROM organization_subtree))
+        OR (NOT EXISTS (SELECT 1 FROM newplatform.meter_model_call c WHERE c.run_id=r.id AND c.status_cd='VALID') AND
+        EXISTS (SELECT
+        1 FROM newplatform.iam_user_org u WHERE u.user_id=r.owner_principal_id AND u.status_cd='VALID' AND u.org_id IN
+        (SELECT id
+        FROM organization_subtree))))
+    </if>
+    <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',r.id,r.session_id,r.owner_principal_id,r.entry_resource_id,r.run_status,r.error_code)) LIKE '%' || LOWER(#{q}) || '%'</if>
+  </sql>
+  <select id="queryTraces" resultType="com.shenzhenenergy.newplatform.persistence.operations.TraceRow">
+      <include refid="OrganizationScope"/>
+    SELECT r.id,r.session_id,r.owner_principal_id AS user_id,r.entry_resource_id AS resource_id,r.run_status AS status,
+           r.last_sequence AS sequence,r.accepted_at,r.started_at,r.finished_at,r.error_code,r.created_at,r.updated_at
+      FROM newplatform.runtime_run r
+      <include refid="TraceWhere"/>
+    <if test="beforeAt != null">AND (r.accepted_at &lt; #{beforeAt,jdbcType=TIMESTAMP} OR (r.accepted_at=#{beforeAt,jdbcType=TIMESTAMP} AND r.id &lt; #{beforeId}))</if>
+    ORDER BY r.accepted_at DESC,r.id DESC <if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if>
+  </select>
+    <select id="countTraces" resultType="long">
+        <include refid="OrganizationScope"/>
+        SELECT COUNT(*) FROM newplatform.runtime_run r
+        <include refid="TraceWhere"/>
+    </select>
+    <select id="runOrganizations" resultType="string">SELECT o.org_id FROM newplatform.meter_model_call c JOIN
+        newplatform.meter_call_org o ON o.call_id=c.id WHERE c.run_id=#{id} AND c.status_cd='VALID' AND
+        o.status_cd='VALID' GROUP BY o.org_id ORDER BY MIN(c.started_at),MIN(o.ordinal),o.org_id
+    </select>
+    <select id="runHasUsage" resultType="boolean">SELECT EXISTS (SELECT 1 FROM newplatform.meter_model_call WHERE
+        run_id=#{id} AND status_cd='VALID')
+    </select>
+    <select id="userOrganizations" resultType="string">SELECT org_id FROM newplatform.iam_user_org WHERE user_id=#{id}
+        AND status_cd='VALID' ORDER BY ordinal,org_id
+    </select>
+    <select id="callOrganizations" resultType="string">SELECT org_id FROM newplatform.meter_call_org WHERE call_id=#{id}
+        AND status_cd='VALID' ORDER BY ordinal,org_id
+    </select>
+  <!-- 统计只聚合调用主表，运行关联一对一，组织关系只用于EXISTS条件。 -->
+    <sql id="UsageFrom">FROM newplatform.meter_model_call c LEFT JOIN newplatform.runtime_run r ON r.id=c.run_id AND
+        r.status_cd='VALID'
+    </sql>
+  <sql id="UsageWhere">
+    WHERE c.status_cd='VALID'
+    <if test="principalId != null and principalId != ''">AND c.principal_id=#{principalId}</if>
+    <if test="userId != null and userId != ''">AND c.principal_id=#{userId}</if>
+      <if test="orgId != null and orgId != ''">AND EXISTS (SELECT 1 FROM newplatform.meter_call_org o WHERE
+          o.call_id=c.id AND
+          o.org_id IN (SELECT id FROM organization_subtree) AND o.status_cd='VALID')
+      </if>
+    <if test="resourceId != null and resourceId != ''">AND COALESCE(r.entry_resource_id,c.model_resource_id)=#{resourceId}</if>
+    <if test="status != null and status != ''">AND c.accounting_status=#{status}</if>
+    <if test="action != null and action != ''">AND 1=0</if>
+    <if test="module != null and module != ''">AND 1=0</if>
+    <if test="from != null">AND c.started_at &gt;= #{from,jdbcType=TIMESTAMP}</if>
+    <if test="to != null">AND c.started_at &lt; #{to,jdbcType=TIMESTAMP}</if>
+    <if test="q != null and q != ''">AND LOWER(CONCAT_WS(' ',c.id,c.call_id,c.run_id,c.execution_ref,c.principal_id,c.model_resource_id,c.model_name,c.provider_model,c.capability,c.accounting_status,c.outcome,c.error_code,r.entry_resource_id)) LIKE '%' || LOWER(#{q}) || '%'</if>
+  </sql>
+  <select id="queryUsage" resultType="com.shenzhenenergy.newplatform.persistence.operations.UsageRow">
+      <include refid="OrganizationScope"/>
+    SELECT c.id,c.call_id,COALESCE(c.run_id,c.execution_ref) AS run_id,c.api_key_id,c.request_id,c.principal_id AS user_id,
+      COALESCE(r.entry_resource_id,c.model_resource_id) AS resource_id,c.model_resource_id AS model_id,c.model_name,c.provider_model AS model,c.capability,
+      c.model_version,c.price_version,c.accounting_status AS status,c.outcome,c.error_code,c.started_at,c.finished_at,c.duration_ms,
+      c.input_tokens,c.output_tokens,c.total_tokens,c.reserved_tokens,c.token_bound_verified,c.token_enforcement
+    <include refid="UsageFrom"/> <include refid="UsageWhere"/>
+    <if test="beforeAt != null">AND (c.started_at &lt; #{beforeAt,jdbcType=TIMESTAMP} OR (c.started_at=#{beforeAt,jdbcType=TIMESTAMP} AND c.id &lt; #{beforeId}))</if>
+    ORDER BY c.started_at DESC,c.id DESC <if test="limit != null">LIMIT #{limit} OFFSET #{offset}</if>
+  </select>
+    <select id="countUsage" resultType="long">
+        <include refid="OrganizationScope"/>
+        SELECT COUNT(*)
+        <include refid="UsageFrom"/>
+        <include refid="UsageWhere"/>
+    </select>
+  <sql id="UsageAggregates">
+    COUNT(*) AS calls,
+    COALESCE(SUM(CASE WHEN c.outcome='SUCCEEDED' THEN 1 ELSE 0 END),0) AS succeeded,
+    COALESCE(SUM(CASE WHEN c.outcome='FAILED' THEN 1 ELSE 0 END),0) AS failed,
+    COALESCE(SUM(GREATEST(COALESCE(c.total_tokens,0),0)),0) AS tokens,
+    COALESCE(SUM(GREATEST(c.reserved_tokens,0)),0) AS reserved_tokens,
+    COALESCE(SUM(CASE WHEN c.accounting_status='UNKNOWN' THEN 1 ELSE 0 END),0) AS unknown_calls,
+    COALESCE(SUM(CASE WHEN c.price_version IS NOT NULL AND c.price_version!='UNCONFIGURED' THEN 1 ELSE 0 END),0) AS configured_prices
+  </sql>
+    <select id="usageSummary" resultType="com.shenzhenenergy.newplatform.persistence.operations.UsageAggregateRow">
+        <include refid="OrganizationScope"/>
+        SELECT
+        <include refid="UsageAggregates"/>
+        <include refid="UsageFrom"/>
+        <include refid="UsageWhere"/>
+    </select>
+    <select id="usageTrend" resultType="com.shenzhenenergy.newplatform.persistence.operations.UsageAggregateRow">
+        <include refid="OrganizationScope"/>
+        SELECT TO_CHAR(c.started_at AT TIME ZONE 'UTC','YYYY-MM-DD') AS label,
+        <include refid="UsageAggregates"/>
+        <include refid="UsageFrom"/>
+        <include refid="UsageWhere"/>
+        GROUP BY TO_CHAR(c.started_at AT TIME ZONE 'UTC','YYYY-MM-DD') ORDER BY label
+    </select>
+    <select id="usageRanking" resultType="com.shenzhenenergy.newplatform.persistence.operations.UsageAggregateRow">
+        <include refid="OrganizationScope"/>
+        SELECT c.model_resource_id AS label,
+        <include refid="UsageAggregates"/>
+        <include refid="UsageFrom"/>
+        <include refid="UsageWhere"/>
+        GROUP BY c.model_resource_id ORDER BY tokens DESC,label LIMIT 20
+    </select>
+</mapper>

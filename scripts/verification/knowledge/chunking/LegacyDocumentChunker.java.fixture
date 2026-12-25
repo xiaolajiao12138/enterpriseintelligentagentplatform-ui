@@ -1,0 +1,33 @@
+package com.shenzhenenergy.newplatform.knowledge;
+
+import com.shenzhenenergy.newplatform.core.ApiException;
+import com.shenzhenenergy.newplatform.core.Values;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** RED基线：逐字沿用改造前KnowledgeService.index的长度校验及切片循环，不实现新策略。 */
+public final class DocumentChunker {
+    public enum Strategy { GENERAL, RECURSIVE, HEADING }
+    public record Settings(Strategy strategy, int size, int overlap) { }
+    public static Settings settings(Map<String, Object> config) {
+        int size = (int) Values.number(config, "chunkSize", 1000);
+        int overlap = (int) Values.number(config, "chunkOverlap", 150);
+        if (size < 64 || size > 16000 || overlap < 0 || overlap >= size)
+            throw new ApiException(400, "VALIDATION_FAILED", "切片大小须在64至16000间且重叠小于切片大小");
+        return new Settings(Strategy.GENERAL, size, overlap);
+    }
+    public static List<KnowledgeTypes.Segment> split(List<KnowledgeTypes.Segment> segments, Settings settings) {
+        List<KnowledgeTypes.Segment> chunks = new ArrayList<>();
+        int size = settings.size(), overlap = settings.overlap();
+        for (var segment : segments) {
+            for (int start = 0; start < segment.text().length(); start += size - overlap) {
+                int end = Math.min(segment.text().length(), start + size);
+                chunks.add(new KnowledgeTypes.Segment(segment.page(),
+                        segment.location() + ":chars:" + start + "-" + end, segment.text().substring(start, end)));
+                if (end == segment.text().length()) break;
+            }
+        }
+        return chunks;
+    }
+}

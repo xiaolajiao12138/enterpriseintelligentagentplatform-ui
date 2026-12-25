@@ -1,0 +1,56 @@
+{
+  "source": "127.0.0.1:5432/agent_platform",
+  "target": "146.235.216.231:5432/agent_platform",
+  "schema": "agent_platform",
+  "sourceVersion": "9.2.23",
+  "targetVersion": "16.3",
+  "missingTables": [
+    "agent_news_article",
+    "agent_news_summary",
+    "agent_project_news_brief",
+    "crm_customer",
+    "crm_customer_bid_record",
+    "crm_customer_contact",
+    "crm_customer_financial",
+    "crm_customer_litigation",
+    "crm_customer_profile",
+    "crm_customer_relation"
+  ],
+  "missingSequences": [
+    "agent_news_article_id_seq",
+    "agent_news_summary_id_seq",
+    "agent_project_news_brief_id_seq",
+    "crm_customer_bid_record_id_seq",
+    "crm_customer_contact_id_seq",
+    "crm_customer_financial_id_seq",
+    "crm_customer_id_seq",
+    "crm_customer_litigation_id_seq",
+    "crm_customer_relation_id_seq"
+  ],
+  "ddlFile": "missing-tables.sql",
+  "ddlSha256": "9b161317061681496ddeb6ad68172fcbc5bd76c507cb7d32b2f84647fa02c863",
+  "rawDDLSha256": "5eef3df9657731f2f80b40c374bc0b4000e9f53c1068d5790129c5671c834dcb",
+  "objectCounts": {
+    "TABLE": 10,
+    "COMMENT": 212,
+    "SEQUENCE": 9,
+    "SEQUENCE OWNED BY": 9,
+    "DEFAULT": 9,
+    "CONSTRAINT": 10,
+    "INDEX": 18,
+    "FK CONSTRAINT": 6
+  },
+  "cloudBeforeTableCount": 51,
+  "cloudAfterExpectedTableCount": 61,
+  "cloudBeforeSequenceCount": 39,
+  "cloudAfterExpectedSequenceCount": 48,
+  "onlySettingsChanged": [
+    "remove default_with_oids=false (removed in PostgreSQL 16)",
+    "statement_timeout=30s instead of 0"
+  ],
+  "newRelationNameCollisions": [],
+  "missingTableTriggers": [],
+  "externalForeignKeyDependencies": [],
+  "includeData": false,
+  "confirmedScope": "只补表结构（沿用前面的 DDL 范围）"
+}

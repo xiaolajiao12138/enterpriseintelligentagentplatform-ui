@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.identity.IdentityMapper">
+  <sql id="PrincipalColumns">id, principal_type AS principalType, status_cd AS statusCd, row_version AS version, created_at AS createdAt, updated_at AS updatedAt</sql>
+    <select id="findPrincipal" resultType="com.shenzhenenergy.newplatform.persistence.identity.PrincipalRow">SELECT
+        <include refid="PrincipalColumns"/>
+        FROM newplatform.iam_principal WHERE id=#{id}
+    </select>
+    <select id="listPrincipals" resultType="com.shenzhenenergy.newplatform.persistence.identity.PrincipalRow">SELECT
+        <include refid="PrincipalColumns"/>
+        FROM newplatform.iam_principal WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertPrincipal">INSERT INTO newplatform.iam_principal
+        (id,principal_type,status_cd,row_version,created_at,updated_at) VALUES
+        (#{row.id},#{row.principalType,jdbcType=VARCHAR},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updatePrincipal">UPDATE newplatform.iam_principal SET
+        principal_type=#{row.principalType,jdbcType=VARCHAR},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deletePrincipal">UPDATE newplatform.iam_principal SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <sql id="OrganizationColumns">id,directory_source AS directorySource,parent_id AS parentId,name,org_type AS orgType,code,company_id AS
+        companyId,company_name AS companyName,parent_name AS parentName,description,full_name AS
+        fullName,state,level,is_leaf AS isLeaf,deleted,enabled,directory_present AS directoryPresent,synced_at AS
+        syncedAt,sync_batch AS syncBatch,status_cd AS statusCd,row_version AS version,created_at AS createdAt,updated_at
+        AS updatedAt
+    </sql>
+    <select id="findOrganization" resultType="com.shenzhenenergy.newplatform.persistence.identity.OrganizationRow">
+        SELECT
+        <include refid="OrganizationColumns"/>
+        FROM newplatform.iam_org WHERE id=#{id}
+    </select>
+    <select id="listOrganizations" resultType="com.shenzhenenergy.newplatform.persistence.identity.OrganizationRow">
+        SELECT
+        <include refid="OrganizationColumns"/>
+        FROM newplatform.iam_org WHERE enabled AND directory_present AND synced_at IS NOT NULL AND status_cd='VALID'
+        ORDER BY
+        created_at,id
+    </select>
+    <sql id="OrganizationValid">enabled AND directory_present AND synced_at IS NOT NULL AND status_cd='VALID'</sql>
+    <!-- 人员筛选专用有效子树；UNION按ID去重并防环，不穿过停用、缺席、未同步或墓碑节点。 -->
+    <sql id="OrganizationSubtree">WITH RECURSIVE organization_subtree(id) AS (
+        SELECT id FROM newplatform.iam_org WHERE id=#{orgId} AND
+        <include refid="OrganizationValid"/>
+        UNION
+        SELECT child.id FROM newplatform.iam_org child JOIN organization_subtree parent ON child.parent_id=parent.id
+        WHERE child.enabled AND child.directory_present AND child.synced_at IS NOT NULL AND child.status_cd='VALID'
+        )
+    </sql>
+    <select id="organizationSubtreeIds" resultType="string">
+        <include refid="OrganizationSubtree"/>
+        SELECT id FROM organization_subtree ORDER BY id
+    </select>
+    <!-- 服务端根集合的有效子树并集；空归属必须空，UNION按ID去重并防环。 -->
+    <sql id="OrganizationDirectoryScope">
+        <if test="filter.scopeRoots != null">WITH RECURSIVE organization_scope(id) AS (
+            SELECT id FROM newplatform.iam_org WHERE
+            <include refid="OrganizationValid"/>
+            <choose>
+                <when test="!filter.scopeRoots.isEmpty()">AND id IN
+                    <foreach collection="filter.scopeRoots" item="root" open="(" separator="," close=")">#{root}
+                    </foreach>
+                </when>
+                <otherwise>AND FALSE</otherwise>
+            </choose>
+            UNION
+            SELECT child.id FROM newplatform.iam_org child JOIN organization_scope parent ON child.parent_id=parent.id
+            WHERE child.enabled AND child.directory_present AND child.synced_at IS NOT NULL AND child.status_cd='VALID'
+            )
+        </if>
+    </sql>
+    <!-- 目录和总数共享筛选；默认只列许可森林顶层，STRPOS按字面包含匹配。 -->
+    <sql id="OrganizationFilters">
+        <include refid="OrganizationValid"/>
+        <if test="filter.scopeRoots != null">AND id IN (SELECT id FROM organization_scope)</if>
+        <choose>
+            <when test="filter.parentId != null">AND parent_id=#{filter.parentId}</when>
+            <when test="filter.q == null">
+                <choose>
+                    <when test="filter.scopeRoots != null">AND NOT EXISTS (SELECT 1 FROM organization_scope scope_parent
+                        WHERE scope_parent.id=iam_org.parent_id)
+                    </when>
+                    <otherwise>AND parent_id IS NULL</otherwise>
+                </choose>
+            </when>
+        </choose>
+        <if test="filter.q != null">AND STRPOS(LOWER(COALESCE(name,'') || ' ' || id || ' ' || COALESCE(org_type,'') || '
+            ' || COALESCE(code,'')),LOWER(#{filter.q}))&gt;0
+        </if>
+  </sql>
+    <!-- 只为已选中的当前页/ID追溯真实祖先；失效父级不重挂为根，visited防止历史坏数据成环。 -->
+    <sql id="OrganizationDirectoryColumns"><include refid="OrganizationColumns"/>,
+        EXISTS (SELECT 1 FROM newplatform.iam_org child WHERE child.parent_id=o.id AND child.enabled AND
+        child.directory_present AND
+        child.synced_at IS NOT NULL AND child.status_cd='VALID') AS hasChildren,
+        (WITH RECURSIVE ancestors(id,parent_id,name,visited,depth) AS (
+        SELECT o.id::text,o.parent_id::text,o.name,ARRAY[o.id::text],0
+        UNION ALL
+        SELECT parent.id::text,parent.parent_id::text,parent.name,a.visited || parent.id::text,a.depth+1
+        FROM ancestors a JOIN newplatform.iam_org parent ON parent.id=a.parent_id
+        WHERE parent.synced_at IS NOT NULL AND parent.status_cd='VALID' AND NOT parent.id::text=ANY(a.visited)
+        ) SELECT CAST(array_to_json(array_agg((SELECT row_to_json(path_node) FROM (SELECT a.id,a.name) path_node) ORDER
+        BY a.depth DESC)) AS TEXT) FROM ancestors a) AS pathJson
+    </sql>
+    <select id="queryOrganizations" resultType="com.shenzhenenergy.newplatform.persistence.identity.OrganizationRow">
+        <include refid="OrganizationDirectoryScope"/>
+        SELECT
+        <include refid="OrganizationDirectoryColumns"/>
+        FROM (SELECT * FROM newplatform.iam_org WHERE
+        <include refid="OrganizationFilters"/>
+        ORDER BY created_at,id LIMIT #{page.pageSize} OFFSET #{page.offset}) o ORDER BY o.created_at,o.id
+  </select>
+    <select id="countOrganizations" resultType="long"><include refid="OrganizationDirectoryScope"/>SELECT COUNT(*) FROM
+        newplatform.iam_org WHERE
+        <include refid="OrganizationFilters"/>
+    </select>
+    <select id="organizationsByIds" resultType="com.shenzhenenergy.newplatform.persistence.identity.OrganizationRow">
+        SELECT
+        <include refid="OrganizationDirectoryColumns"/>
+        FROM newplatform.iam_org o WHERE
+        <include refid="OrganizationValid"/>
+        <choose>
+            <when test="ids != null and !ids.isEmpty()">AND o.id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+            </when>
+            <otherwise>AND FALSE</otherwise>
+        </choose>
+        ORDER BY o.created_at,o.id
+    </select>
+    <insert id="insertOrganization">INSERT INTO newplatform.iam_org
+        (id,directory_source,parent_id,name,org_type,code,company_id,company_name,parent_name,description,full_name,state,level,is_leaf,deleted,enabled,directory_present,synced_at,sync_batch,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.directorySource,jdbcType=VARCHAR},#{row.parentId,jdbcType=VARCHAR},#{row.name,jdbcType=VARCHAR},#{row.orgType,jdbcType=VARCHAR},#{row.code,jdbcType=VARCHAR},#{row.companyId,jdbcType=VARCHAR},#{row.companyName,jdbcType=VARCHAR},#{row.parentName,jdbcType=VARCHAR},#{row.description,jdbcType=VARCHAR},#{row.fullName,jdbcType=VARCHAR},#{row.state,jdbcType=VARCHAR},#{row.level,jdbcType=BIGINT},#{row.isLeaf,jdbcType=INTEGER},#{row.deleted,jdbcType=INTEGER},#{row.enabled},#{row.directoryPresent},#{row.syncedAt,jdbcType=TIMESTAMP},#{row.syncBatch,jdbcType=VARCHAR},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateOrganization">UPDATE newplatform.iam_org SET
+        directory_source=#{row.directorySource,jdbcType=VARCHAR},parent_id=#{row.parentId,jdbcType=VARCHAR},name=#{row.name,jdbcType=VARCHAR},org_type=#{row.orgType,jdbcType=VARCHAR},code=#{row.code,jdbcType=VARCHAR},company_id=#{row.companyId,jdbcType=VARCHAR},company_name=#{row.companyName,jdbcType=VARCHAR},parent_name=#{row.parentName,jdbcType=VARCHAR},description=#{row.description,jdbcType=VARCHAR},full_name=#{row.fullName,jdbcType=VARCHAR},state=#{row.state,jdbcType=VARCHAR},level=#{row.level,jdbcType=BIGINT},is_leaf=#{row.isLeaf,jdbcType=INTEGER},deleted=#{row.deleted,jdbcType=INTEGER},enabled=#{row.enabled},directory_present=#{row.directoryPresent},synced_at=#{row.syncedAt,jdbcType=TIMESTAMP},sync_batch=#{row.syncBatch,jdbcType=VARCHAR},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteOrganization">UPDATE newplatform.iam_org SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <update id="markMissingOrganizations">UPDATE newplatform.iam_org SET
+        directory_present=FALSE,row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE synced_at IS NOT NULL AND
+        status_cd='VALID' AND directory_source='USERHUB' AND sync_batch IS DISTINCT FROM #{batchId}
+    </update>
+  <!-- 相关子查询属于同条SELECT，在READ COMMITTED也共享同一语句快照；JSON只承担有序数组查询投影。 -->
+  <sql id="EffectiveRole">r.enabled AND r.status_cd='VALID' AND EXISTS (
+      SELECT 1 FROM newplatform.auth_role_assignment g WHERE g.role_id=r.id AND g.status_cd='VALID' AND (
+      (g.subject_type='USER' AND g.subject_user_id=u.id) OR
+      (g.subject_type='ORG' AND EXISTS (WITH RECURSIVE ancestors(id,parent_id,path) AS (
+      SELECT o.id::text,o.parent_id::text,ARRAY[o.id::text] FROM newplatform.iam_user_org m JOIN newplatform.iam_org o
+      ON o.id=m.org_id AND
+      o.enabled AND o.directory_present AND o.synced_at IS NOT NULL AND o.status_cd='VALID' WHERE m.user_id=u.id AND
+      m.status_cd='VALID'
+      UNION ALL SELECT o.id::text,o.parent_id::text,a.path || o.id::text FROM ancestors a JOIN newplatform.iam_org o ON
+      o.id=a.parent_id AND o.enabled AND o.directory_present AND o.synced_at IS NOT NULL AND o.status_cd='VALID' WHERE
+      NOT o.id::text=ANY(a.path)
+      ) SELECT 1 FROM ancestors a WHERE a.id=g.subject_org_id AND (g.org_scope='SUBTREE' OR array_length(a.path,1)=1)))
+    ))</sql>
+    <sql id="UserProfileColumns">u.id,u.profile_source AS profileSource,u.last_login_connector_code AS
+        lastLoginConnectorCode,u.last_login_entry_code AS lastLoginEntryCode,u.last_login_at AS lastLoginAt,
+        u.display_name AS displayName,u.enabled,u.user_name AS userName,u.work_no AS
+        workNo,u.phone,u.email,u.tel_phone AS telPhone,u.sex,u.state,u.deleted,u.company_ids AS
+        companyIds,u.company_names AS companyNames,u.position_ids AS positionIds,u.position_names AS
+        positionNames,u.profile_synced_at AS profileSyncedAt,u.membership_synced_at AS membershipSyncedAt,u.status_cd AS
+        statusCd,u.row_version AS version,u.created_at AS createdAt,u.updated_at AS updatedAt
+    </sql>
+    <sql id="UserColumns"><include refid="UserProfileColumns"/>,
+        EXISTS(SELECT 1 FROM newplatform.auth_external_identity i JOIN newplatform.auth_connector c ON
+        c.id=i.connector_id WHERE i.platform_user_id=u.id AND i.enabled AND i.status_cd='VALID' AND c.enabled AND
+        c.status_cd='VALID') AS externalAuthAvailable,
+        COALESCE((SELECT CAST(array_to_json(array_agg(m.org_id ORDER BY m.ordinal,m.org_id)) AS TEXT) FROM
+        newplatform.iam_user_org
+        m JOIN newplatform.iam_org o ON o.id=m.org_id AND o.enabled AND o.directory_present AND o.synced_at IS NOT NULL
+        AND
+        o.status_cd='VALID' WHERE m.user_id=u.id AND m.status_cd='VALID'),'[]') AS orgIdsJson,
+        COALESCE((SELECT CAST(array_to_json(array_agg(DISTINCT r.code)) AS TEXT) FROM newplatform.auth_role r WHERE
+        <include refid="EffectiveRole"/>),'[]') AS rolesJson,
+        COALESCE((SELECT CAST(array_to_json(array_agg(c.capability)) AS TEXT) FROM newplatform.auth_role_capability c
+        JOIN newplatform.auth_role r ON r.id=c.role_id WHERE c.status_cd='VALID' AND<include refid="EffectiveRole"/>
+        ),'[]') AS capabilitiesJson,
+        COALESCE((SELECT CAST(array_to_json(array_agg(row_to_json(role_names))) AS TEXT) FROM (SELECT r.code,r.name FROM
+        newplatform.auth_role r WHERE<include refid="EffectiveRole"/>) role_names),'[]') AS roleNamesJson,
+        EXISTS (SELECT 1 FROM newplatform.auth_role r WHERE r.system_role='PLATFORM_ADMIN' AND<include
+                refid="EffectiveRole"/>) AS platformAdmin
+  </sql>
+    <select id="findUser" resultType="com.shenzhenenergy.newplatform.persistence.identity.UserRow">SELECT
+        <include refid="UserColumns"/>
+        FROM newplatform.iam_user u WHERE u.id=#{id}
+    </select>
+    <select id="findUserProfile" resultType="com.shenzhenenergy.newplatform.persistence.identity.UserRow">
+        SELECT
+        <include refid="UserProfileColumns"/>
+        FROM newplatform.iam_user u WHERE u.id=#{id}
+    </select>
+    <select id="deletedDirectoryUsers" resultType="string">
+        SELECT id FROM newplatform.iam_user WHERE status_cd='DELETED' AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+    <select id="deletedDirectoryBranches" resultType="string">
+        WITH RECURSIVE branches(department_id, parent_id, status_cd) AS (
+        SELECT id, parent_id, status_cd FROM newplatform.iam_org WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        UNION
+        SELECT b.department_id, o.parent_id, o.status_cd
+        FROM branches b JOIN newplatform.iam_org o ON o.id=b.parent_id
+        WHERE b.status_cd&lt;&gt;'DELETED'
+        )
+        SELECT DISTINCT department_id FROM branches WHERE status_cd='DELETED'
+    </select>
+    <select id="listUsers" resultType="com.shenzhenenergy.newplatform.persistence.identity.UserRow">SELECT
+        <include refid="UserColumns"/>
+        FROM newplatform.iam_user u WHERE u.status_cd='VALID' AND (u.profile_synced_at IS NOT NULL OR
+        u.profile_source='AUTH_CONNECTOR') ORDER BY u.created_at,u.id
+    </select>
+    <sql id="UserOrganizationScope">
+        <choose>
+            <when test="filter.orgId != null">
+                <bind name="orgId" value="filter.orgId"/>
+                <include refid="OrganizationSubtree"/>
+            </when>
+            <otherwise>
+                <include refid="OrganizationDirectoryScope"/>
+            </otherwise>
+        </choose>
+    </sql>
+    <!-- 组织子树和角色都只判断关系存在性，不会因多组织或多角色放大分页/总数。 -->
+    <sql id="UserFilters">u.status_cd='VALID' AND (u.profile_synced_at IS NOT NULL OR u.profile_source='AUTH_CONNECTOR')
+        <if test="filter.q != null">AND STRPOS(LOWER(COALESCE(u.display_name,'') || ' ' || u.id || ' ' ||
+            COALESCE(u.user_name,'') || ' ' || COALESCE(u.work_no,'')),LOWER(#{filter.q}))&gt;0
+        </if>
+        <if test="filter.orgId != null">AND EXISTS (SELECT 1 FROM newplatform.iam_user_org m JOIN organization_subtree
+            selected_org
+            ON selected_org.id=m.org_id WHERE m.user_id=u.id AND m.status_cd='VALID')
+        </if>
+        <if test="filter.orgId == null and filter.scopeRoots != null">AND EXISTS (SELECT 1 FROM newplatform.iam_user_org
+            m JOIN
+            organization_scope selected_org
+            ON selected_org.id=m.org_id WHERE m.user_id=u.id AND m.status_cd='VALID')
+        </if>
+        <if test="filter.role != null">AND EXISTS (SELECT 1 FROM newplatform.auth_role r WHERE r.code=#{filter.role} AND
+            <include refid="EffectiveRole"/>)
+        </if>
+    <if test="filter.enabled != null">AND u.enabled=#{filter.enabled}</if>
+  </sql>
+    <select id="queryUsers" resultType="com.shenzhenenergy.newplatform.persistence.identity.UserRow">
+        <include refid="UserOrganizationScope"/>
+        SELECT
+        <include refid="UserColumns"/>
+        FROM newplatform.iam_user u WHERE
+        <include refid="UserFilters"/>
+        ORDER BY u.created_at,u.id
+    <if test="page != null">LIMIT #{page.pageSize} OFFSET #{page.offset}</if>
+  </select>
+    <select id="countUsers" resultType="long">
+        <include refid="UserOrganizationScope"/>
+        SELECT COUNT(*) FROM newplatform.iam_user u WHERE
+        <include refid="UserFilters"/>
+    </select>
+  <!-- 姓名查询不加载成员与角色，仅供列表作者展示，不参与认证或授权。 -->
+    <select id="userNamesByIds" resultType="com.shenzhenenergy.newplatform.persistence.identity.UserRow">SELECT
+        id,display_name AS displayName FROM newplatform.iam_user WHERE status_cd='VALID' AND (profile_synced_at IS NOT
+        NULL OR profile_source='AUTH_CONNECTOR')
+    <choose><when test="ids != null and !ids.isEmpty()">AND id IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach></when><otherwise>AND FALSE</otherwise></choose>
+  </select>
+    <insert id="insertUser">INSERT INTO newplatform.iam_user
+        (id,profile_source,last_login_connector_code,last_login_entry_code,last_login_at,display_name,enabled,user_name,work_no,phone,email,tel_phone,sex,state,deleted,company_ids,company_names,position_ids,position_names,profile_synced_at,membership_synced_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.profileSource,jdbcType=VARCHAR},#{row.lastLoginConnectorCode,jdbcType=VARCHAR},#{row.lastLoginEntryCode,jdbcType=VARCHAR},#{row.lastLoginAt,jdbcType=TIMESTAMP},#{row.displayName,jdbcType=VARCHAR},#{row.enabled},#{row.userName,jdbcType=VARCHAR},#{row.workNo,jdbcType=VARCHAR},#{row.phone,jdbcType=VARCHAR},#{row.email,jdbcType=VARCHAR},#{row.telPhone,jdbcType=VARCHAR},#{row.sex,jdbcType=VARCHAR},#{row.state,jdbcType=VARCHAR},#{row.deleted,jdbcType=INTEGER},#{row.companyIds,jdbcType=VARCHAR},#{row.companyNames,jdbcType=VARCHAR},#{row.positionIds,jdbcType=VARCHAR},#{row.positionNames,jdbcType=VARCHAR},#{row.profileSyncedAt,jdbcType=TIMESTAMP},#{row.membershipSyncedAt,jdbcType=TIMESTAMP},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateUser">UPDATE newplatform.iam_user SET
+        profile_source=#{row.profileSource,jdbcType=VARCHAR},last_login_connector_code=#{row.lastLoginConnectorCode,jdbcType=VARCHAR},last_login_entry_code=#{row.lastLoginEntryCode,jdbcType=VARCHAR},last_login_at=#{row.lastLoginAt,jdbcType=TIMESTAMP},display_name=#{row.displayName,jdbcType=VARCHAR},enabled=#{row.enabled},user_name=#{row.userName,jdbcType=VARCHAR},work_no=#{row.workNo,jdbcType=VARCHAR},phone=#{row.phone,jdbcType=VARCHAR},email=#{row.email,jdbcType=VARCHAR},tel_phone=#{row.telPhone,jdbcType=VARCHAR},sex=#{row.sex,jdbcType=VARCHAR},state=#{row.state,jdbcType=VARCHAR},deleted=#{row.deleted,jdbcType=INTEGER},company_ids=#{row.companyIds,jdbcType=VARCHAR},company_names=#{row.companyNames,jdbcType=VARCHAR},position_ids=#{row.positionIds,jdbcType=VARCHAR},position_names=#{row.positionNames,jdbcType=VARCHAR},profile_synced_at=#{row.profileSyncedAt,jdbcType=TIMESTAMP},membership_synced_at=#{row.membershipSyncedAt,jdbcType=TIMESTAMP},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteUser">UPDATE newplatform.iam_user SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="LoginSessionColumns">id, auth_connector_id AS authConnectorId, auth_entry_id AS authEntryId, external_identity_id AS externalIdentityId,
+      (auth_connector_id IS NULL OR EXISTS (SELECT 1 FROM newplatform.auth_connector c JOIN newplatform.auth_entry e ON
+      e.connector_id=c.id JOIN newplatform.auth_external_identity i ON i.connector_id=c.id WHERE
+      c.id=iam_login_session.auth_connector_id AND e.id=iam_login_session.auth_entry_id AND
+      i.id=iam_login_session.external_identity_id AND c.enabled AND e.enabled AND i.enabled AND c.status_cd='VALID' AND
+      e.status_cd='VALID' AND i.status_cd='VALID')) AS authSourceEnabled,
+    user_id AS userId, session_kind AS sessionKind, name, expires_at AS expiresAt, status_cd AS statusCd, row_version AS version, created_at AS createdAt, updated_at AS updatedAt</sql>
+    <select id="findLoginSession" resultType="com.shenzhenenergy.newplatform.persistence.identity.LoginSessionRow">
+        SELECT
+        <include refid="LoginSessionColumns"/>
+        FROM newplatform.iam_login_session WHERE id=#{id}
+    </select>
+    <select id="listLoginSessions" resultType="com.shenzhenenergy.newplatform.persistence.identity.LoginSessionRow">
+        SELECT
+        <include refid="LoginSessionColumns"/>
+        FROM newplatform.iam_login_session WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertLoginSession">INSERT INTO newplatform.iam_login_session
+        (id,auth_connector_id,auth_entry_id,external_identity_id,user_id,session_kind,name,expires_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.authConnectorId,jdbcType=VARCHAR},#{row.authEntryId,jdbcType=VARCHAR},#{row.externalIdentityId,jdbcType=VARCHAR},#{row.userId,jdbcType=VARCHAR},#{row.sessionKind,jdbcType=VARCHAR},#{row.name,jdbcType=VARCHAR},#{row.expiresAt,jdbcType=TIMESTAMP},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateLoginSession">UPDATE newplatform.iam_login_session SET
+        auth_connector_id=#{row.authConnectorId,jdbcType=VARCHAR},auth_entry_id=#{row.authEntryId,jdbcType=VARCHAR},external_identity_id=#{row.externalIdentityId,jdbcType=VARCHAR},user_id=#{row.userId,jdbcType=VARCHAR},session_kind=#{row.sessionKind,jdbcType=VARCHAR},name=#{row.name,jdbcType=VARCHAR},expires_at=#{row.expiresAt,jdbcType=TIMESTAMP},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteLoginSession">UPDATE newplatform.iam_login_session SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <select id="listUserOrgs" resultType="com.shenzhenenergy.newplatform.persistence.identity.UserOrgRow">SELECT
+        m.user_id AS userId,m.org_id AS orgId,m.ordinal,m.status_cd AS statusCd,m.row_version AS version,m.created_at AS
+        createdAt,m.updated_at AS updatedAt FROM newplatform.iam_user_org m JOIN newplatform.iam_org o ON o.id=m.org_id
+        AND o.enabled AND
+        o.directory_present AND o.synced_at IS NOT NULL AND o.status_cd='VALID' WHERE m.user_id=#{id} AND
+        m.status_cd='VALID' ORDER BY m.ordinal,m.org_id
+    </select>
+    <update id="clearUserOrgs">UPDATE newplatform.iam_user_org SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=#{at,jdbcType=TIMESTAMP} WHERE user_id=#{id} AND
+        status_cd='VALID'
+    </update>
+    <update id="restoreUserOrg">UPDATE newplatform.iam_user_org SET
+        ordinal=#{row.ordinal},status_cd=#{row.statusCd},row_version=row_version+1,updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE user_id=#{row.userId} AND org_id=#{row.orgId}
+    </update>
+    <insert id="insertUserOrg">INSERT INTO newplatform.iam_user_org
+        (user_id,org_id,ordinal,status_cd,row_version,created_at,updated_at) SELECT
+        #{row.userId},#{row.orgId},#{row.ordinal},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE NOT EXISTS (SELECT 1 FROM newplatform.iam_user_org WHERE user_id=#{row.userId} AND org_id=#{row.orgId})
+    </insert>
+</mapper>

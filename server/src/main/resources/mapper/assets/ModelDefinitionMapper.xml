@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.ModelDefinitionMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$ModelDefinition">
+    <result column="revision_id" property="revisionId" />
+    <result column="provider" property="provider" />
+    <result column="protocol" property="protocol" />
+    <result column="base_url" property="baseUrl" />
+    <result column="provider_model" property="providerModel" />
+    <result column="credential_ref" property="credentialRef" />
+    <result column="max_tokens" property="maxTokens" />
+    <result column="context_window" property="contextWindow" />
+    <result column="temperature" property="temperature" />
+    <result column="dimension" property="dimension" />
+    <result column="timeout_seconds" property="timeoutSeconds" />
+    <result column="rerank_protocol" property="rerankProtocol" />
+    <result column="asr_protocol" property="asrProtocol" />
+    <result column="tts_protocol" property="ttsProtocol" />
+    <result column="price_version" property="priceVersion" />
+    <result column="provider_options" property="providerOptions" />
+    <result column="supported_reasoning_efforts" property="supportedReasoningEfforts" />
+    <result column="headers" property="headers" />
+    <result column="credential_prefix" property="credentialPrefix" />
+    <result column="rerank_path" property="rerankPath" />
+    <result column="asr_path" property="asrPath" />
+    <result column="tts_path" property="ttsPath" />
+    <result column="vision_path" property="visionPath" />
+    <result column="chat_path" property="chatPath" />
+    <result column="voice" property="voice" />
+    <result column="language" property="language" />
+    <result column="system_prompt" property="systemPrompt" />
+    <result column="max_steps" property="maxSteps" />
+    <result column="reply_style" property="replyStyle" />
+    <result column="reasoning_effort" property="reasoningEffort" />
+    <result column="input_schema" property="inputSchema" />
+    <result column="output_schema" property="outputSchema" />
+    <result column="prompt_variables" property="promptVariables" />
+    <result column="configured_fields" property="configuredFields" />
+    <result column="blank_references" property="blankReferences" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        revision_id,provider,protocol,base_url,provider_model,credential_ref,max_tokens,context_window,temperature,dimension,timeout_seconds,rerank_protocol,asr_protocol,tts_protocol,price_version,provider_options,supported_reasoning_efforts,headers,credential_prefix,rerank_path,asr_path,tts_path,vision_path,chat_path,voice,language,system_prompt,max_steps,reply_style,reasoning_effort,input_schema,output_schema,prompt_variables,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.model_definition WHERE revision_id=#{revisionId}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.model_definition
+        (revision_id,provider,protocol,base_url,provider_model,credential_ref,max_tokens,context_window,temperature,dimension,timeout_seconds,rerank_protocol,asr_protocol,tts_protocol,price_version,provider_options,supported_reasoning_efforts,headers,credential_prefix,rerank_path,asr_path,tts_path,vision_path,chat_path,voice,language,system_prompt,max_steps,reply_style,reasoning_effort,input_schema,output_schema,prompt_variables,configured_fields,blank_references,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.revisionId},#{row.provider},#{row.protocol},#{row.baseUrl},#{row.providerModel},#{row.credentialRef},#{row.maxTokens},#{row.contextWindow},#{row.temperature},#{row.dimension},#{row.timeoutSeconds},#{row.rerankProtocol},#{row.asrProtocol},#{row.ttsProtocol},#{row.priceVersion},#{row.providerOptions},#{row.supportedReasoningEfforts},#{row.headers},#{row.credentialPrefix},#{row.rerankPath},#{row.asrPath},#{row.ttsPath},#{row.visionPath},#{row.chatPath},#{row.voice},#{row.language},#{row.systemPrompt},#{row.maxSteps},#{row.replyStyle},#{row.reasoningEffort},#{row.inputSchema},#{row.outputSchema},#{row.promptVariables},#{row.configuredFields},#{row.blankReferences},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.model_definition SET
+        provider=#{row.provider},protocol=#{row.protocol},base_url=#{row.baseUrl},provider_model=#{row.providerModel},credential_ref=#{row.credentialRef},max_tokens=#{row.maxTokens},context_window=#{row.contextWindow},temperature=#{row.temperature},dimension=#{row.dimension},timeout_seconds=#{row.timeoutSeconds},rerank_protocol=#{row.rerankProtocol},asr_protocol=#{row.asrProtocol},tts_protocol=#{row.ttsProtocol},price_version=#{row.priceVersion},provider_options=#{row.providerOptions},supported_reasoning_efforts=#{row.supportedReasoningEfforts},headers=#{row.headers},credential_prefix=#{row.credentialPrefix},rerank_path=#{row.rerankPath},asr_path=#{row.asrPath},tts_path=#{row.ttsPath},vision_path=#{row.visionPath},chat_path=#{row.chatPath},voice=#{row.voice},language=#{row.language},system_prompt=#{row.systemPrompt},max_steps=#{row.maxSteps},reply_style=#{row.replyStyle},reasoning_effort=#{row.reasoningEffort},input_schema=#{row.inputSchema},output_schema=#{row.outputSchema},prompt_variables=#{row.promptVariables},configured_fields=#{row.configuredFields},blank_references=#{row.blankReferences},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND row_version=#{expectedVersion}
+    </update>
+    <select id="findForRevisions" resultMap="row">SELECT
+        revision_id,provider,protocol,base_url,provider_model,credential_ref,max_tokens,context_window,temperature,dimension,timeout_seconds,rerank_protocol,asr_protocol,tts_protocol,price_version,provider_options,supported_reasoning_efforts,headers,credential_prefix,rerank_path,asr_path,tts_path,vision_path,chat_path,voice,language,system_prompt,max_steps,reply_style,reasoning_effort,input_schema,output_schema,prompt_variables,configured_fields,blank_references,status_cd,row_version,created_at,updated_at
+        FROM newplatform.model_definition WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+    </select>
+</mapper>

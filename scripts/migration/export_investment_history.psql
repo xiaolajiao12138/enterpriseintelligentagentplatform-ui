@@ -1,0 +1,162 @@
+-- 在源 gims 的 psql 中执行。CSV 写到 psql 客户端当前目录，使用本次导出的独立目录。
+\set ON_ERROR_STOP on
+\encoding UTF8
+BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL datestyle = 'ISO, YMD';
+SET LOCAL TIME ZONE 'Asia/Shanghai';
+
+\o investment_sessions.csv
+COPY (
+    SELECT s.id::text AS session_id, s.tenant_id, s.user_id,
+           'default-chat'::text AS agent_type, s.project_id, s.title,
+           s.status, s.status_cd, s.created_at, s.updated_at, s.last_message_at
+    FROM agent_platform.agent_sessions s
+    WHERE s.tenant_id = 'default'
+      AND s.status_cd = 'VALID'
+      AND COALESCE(NULLIF(BTRIM(s.agent_type::text), ''), 'default-chat') = 'default-chat'
+    ORDER BY s.user_id, s.created_at, s.id
+) TO STDOUT WITH (FORMAT csv, HEADER true);
+
+\o investment_messages.csv
+COPY (
+    SELECT m.id::text AS message_id, m.session_id::text AS session_id, m.tenant_id, m.user_id,
+           m.role, m.content, m.content_blocks_json::text AS content_blocks_json,
+           m.run_id, m.request_id, m.message_key, m.source_message_id, m.generation_status,
+           m.created_at, m.updated_at, m.finished_at
+    FROM agent_platform.agent_messages m
+    JOIN agent_platform.agent_sessions s
+      ON s.id = m.session_id AND s.tenant_id = m.tenant_id AND s.user_id = m.user_id
+    WHERE s.tenant_id = 'default'
+      AND s.status_cd = 'VALID'
+      AND COALESCE(NULLIF(BTRIM(s.agent_type::text), ''), 'default-chat') = 'default-chat'
+      AND m.status_cd = 'VALID'
+      AND m.role IN ('USER', 'ASSISTANT')
+    ORDER BY m.session_id, m.id
+) TO STDOUT WITH (FORMAT csv, HEADER true);
+
+\o investment_session_contexts.csv
+COPY (
+    SELECT c.session_id::text AS session_id, c.tenant_id, s.user_id,
+           c.session_memory, c.compact_summary, c.protected_context_json::text AS protected_context_json,
+           c.context_version, c.context_metadata_json::text AS context_metadata_json,
+           c.created_at, c.updated_at
+    FROM agent_platform.agent_session_contexts c
+    JOIN agent_platform.agent_sessions s
+      ON s.id = c.session_id AND s.tenant_id = c.tenant_id
+    WHERE s.tenant_id = 'default'
+      AND s.status_cd = 'VALID'
+      AND COALESCE(NULLIF(BTRIM(s.agent_type::text), ''), 'default-chat') = 'default-chat'
+      AND c.status_cd = 'VALID'
+    ORDER BY c.session_id
+) TO STDOUT WITH (FORMAT csv, HEADER true);
+
+\o investment_runs.csv
+COPY (
+    SELECT r.run_id, r.request_id, r.session_id::text AS session_id, r.tenant_id, r.user_id,
+           r.project_id, r.status, r.started_at, r.finished_at
+    FROM agent_platform.agent_runs r
+    JOIN agent_platform.agent_sessions s
+      ON s.id = r.session_id AND s.tenant_id = r.tenant_id AND s.user_id = r.user_id
+    WHERE s.tenant_id = 'default'
+      AND s.status_cd = 'VALID'
+      AND COALESCE(NULLIF(BTRIM(s.agent_type::text), ''), 'default-chat') = 'default-chat'
+      AND r.status_cd = 'VALID'
+    ORDER BY r.session_id, r.started_at, r.run_id
+) TO STDOUT WITH (FORMAT csv, HEADER true);
+
+\o investment_attachments.csv
+COPY (
+    WITH sessions AS (
+        SELECT s.id, s.tenant_id, s.user_id, s.project_id
+        FROM agent_platform.agent_sessions s
+        WHERE s.tenant_id = 'default'
+          AND s.status_cd = 'VALID'
+          AND COALESCE(NULLIF(BTRIM(s.agent_type::text), ''), 'default-chat') = 'default-chat'
+    ), run_keys AS (
+        SELECT r.run_id, s.id AS session_id, s.tenant_id, s.user_id, s.project_id
+        FROM agent_platform.agent_runs r
+        JOIN sessions s ON s.id = r.session_id AND s.tenant_id = r.tenant_id AND s.user_id = r.user_id
+        WHERE r.status_cd = 'VALID'
+        UNION
+        SELECT m.run_id, s.id, s.tenant_id, s.user_id, s.project_id
+        FROM agent_platform.agent_messages m
+        JOIN sessions s ON s.id = m.session_id AND s.tenant_id = m.tenant_id AND s.user_id = m.user_id
+        WHERE m.status_cd = 'VALID' AND m.role IN ('USER', 'ASSISTANT')
+          AND m.run_id IS NOT NULL AND m.run_id <> ''
+    ), archived AS (
+        SELECT s.id::text AS session_id, s.tenant_id, s.user_id, v.project_id,
+               v.version_id::text AS version_id, v.item_id::text AS item_id, v.version_no,
+               v.file_id, v.file_role, v.source_type, v.source_reference_id, v.run_id,
+               v.business_id, v.content_sha256
+        FROM agent_platform.user_file_item_versions v
+        JOIN agent_platform.user_file_items i ON i.item_id = v.item_id AND i.status_cd = 'VALID'
+        JOIN agent_platform.user_file_spaces p ON p.space_id = i.space_id AND p.status_cd = 'VALID'
+        JOIN sessions s ON s.id::text = v.session_id::text
+                       AND s.tenant_id = p.tenant_id AND s.user_id = p.owner_user_id
+        LEFT JOIN agent_platform.agent_files f ON f.agent_files_id = v.file_id
+        WHERE v.status_cd = 'VALID' AND i.item_type = 'FILE' AND p.space_type = 'USER'
+          AND (
+              (v.file_role = 'INPUT' AND v.source_type = 'CHAT_UPLOAD'
+                  AND (f.agent_files_id IS NULL OR (f.data_source = 2 AND f.create_user = s.user_id)))
+              OR (v.file_role = 'OUTPUT'
+                  AND v.source_type IN ('CHAT_AGENT_GENERATED', 'FORM_AGENT_GENERATED',
+                                        'CAPITAL_REPORT_GENERATED', 'PROJECT_FLOW_GENERATED'))
+          )
+    ), published_without_archive AS (
+        SELECT DISTINCT r.session_id::text AS session_id, r.tenant_id, r.user_id, r.project_id,
+               NULL::text AS version_id, NULL::text AS item_id, NULL::integer AS version_no,
+               b.dispatch_files_id AS file_id, 'OUTPUT'::text AS file_role,
+               NULL::text AS source_type, NULL::text AS source_reference_id, r.run_id, b.business_id,
+               NULL::text AS content_sha256
+        FROM agent_platform.agent_files_business b
+        JOIN run_keys r ON r.run_id = SUBSTRING(b.business_id FROM '^AGENT_OUTPUT:(.+):[a-f0-9]{32}$')
+                       AND r.user_id = b.create_user
+        WHERE b.files_sort = 'AGENT_OUTPUT' AND b.files_nature = 'GENERATED'
+          AND b.status_cd IS DISTINCT FROM 'DELETED'
+          AND NOT EXISTS (
+              SELECT 1 FROM archived a
+              WHERE a.session_id = r.session_id::text AND a.user_id = r.user_id
+                AND a.file_id = b.dispatch_files_id AND a.file_role = 'OUTPUT'
+          )
+    ), attachments AS (
+        SELECT * FROM archived
+        UNION ALL
+        SELECT * FROM published_without_archive
+    )
+    SELECT a.session_id, a.tenant_id, a.user_id, a.project_id,
+           a.version_id, a.item_id, a.version_no, a.file_id::text AS file_id,
+           a.file_role, a.source_type, a.source_reference_id, a.run_id, a.business_id,
+           SUBSTRING(a.business_id FROM '^AGENT_OUTPUT:.+:([a-f0-9]{32})$') AS artifact_key,
+           a.content_sha256, f.files_name, f.files_size, f.files_suffix, f.files_path, f.status_cd AS file_status_cd
+    FROM attachments a
+    LEFT JOIN agent_platform.agent_files f ON f.agent_files_id = a.file_id
+    ORDER BY a.session_id, a.file_role, a.run_id, a.file_id, a.version_id
+) TO STDOUT WITH (FORMAT csv, HEADER true);
+
+\o investment_export_snapshot.csv
+COPY (
+    WITH sessions AS (
+        SELECT s.id, s.tenant_id, s.user_id
+        FROM agent_platform.agent_sessions s
+        WHERE s.tenant_id = 'default'
+          AND s.status_cd = 'VALID'
+          AND COALESCE(NULLIF(BTRIM(s.agent_type::text), ''), 'default-chat') = 'default-chat'
+    )
+    SELECT current_database() AS source_database, transaction_timestamp() AS snapshot_at,
+           'default'::text AS tenant_id, 'default-chat'::text AS agent_type,
+           current_setting('transaction_read_only') AS transaction_read_only,
+           current_setting('transaction_isolation') AS transaction_isolation,
+           (SELECT COUNT(*) FROM sessions) AS session_count,
+           (SELECT COUNT(*) FROM agent_platform.agent_messages m
+            JOIN sessions s ON s.id = m.session_id AND s.tenant_id = m.tenant_id AND s.user_id = m.user_id
+            WHERE m.status_cd = 'VALID' AND m.role IN ('USER', 'ASSISTANT')) AS message_count,
+           (SELECT COUNT(*) FROM agent_platform.agent_session_contexts c
+            JOIN sessions s ON s.id = c.session_id AND s.tenant_id = c.tenant_id
+            WHERE c.status_cd = 'VALID') AS context_count,
+           (SELECT COUNT(*) FROM agent_platform.agent_runs r
+            JOIN sessions s ON s.id = r.session_id AND s.tenant_id = r.tenant_id AND s.user_id = r.user_id
+            WHERE r.status_cd = 'VALID') AS run_count
+) TO STDOUT WITH (FORMAT csv, HEADER true);
+
+\o
+COMMIT;

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.WorkflowEdgeMapper">
+  <resultMap id="row" type="com.shenzhenenergy.newplatform.persistence.assets.AssetRows$WorkflowEdge">
+    <result column="revision_id" property="revisionId" />
+    <result column="edge_id" property="edgeId" />
+    <result column="source_node_id" property="sourceNodeId" />
+    <result column="target_node_id" property="targetNodeId" />
+    <result column="ordinal" property="ordinal" />
+    <result column="condition_expression" property="conditionExpression" />
+    <result column="layout" property="layout" />
+    <result column="edge_fields" property="edgeFields" />
+    <result column="status_cd" property="statusCd" />
+    <result column="row_version" property="version" />
+    <result column="created_at" property="createdAt" />
+    <result column="updated_at" property="updatedAt" />
+  </resultMap>
+    <select id="find" resultMap="row">SELECT
+        revision_id,edge_id,source_node_id,target_node_id,ordinal,condition_expression,layout,edge_fields,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_edge WHERE revision_id=#{revisionId} AND edge_id=#{edgeId}
+    </select>
+    <insert id="insert">INSERT INTO newplatform.workflow_edge
+        (revision_id,edge_id,source_node_id,target_node_id,ordinal,condition_expression,layout,edge_fields,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.revisionId},#{row.edgeId},#{row.sourceNodeId},#{row.targetNodeId},#{row.ordinal},#{row.conditionExpression},#{row.layout},#{row.edgeFields},#{row.statusCd},#{row.version},#{row.createdAt},#{row.updatedAt})
+    </insert>
+    <update id="update">UPDATE newplatform.workflow_edge SET
+        source_node_id=#{row.sourceNodeId},target_node_id=#{row.targetNodeId},ordinal=#{row.ordinal},condition_expression=#{row.conditionExpression},layout=#{row.layout},edge_fields=#{row.edgeFields},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt},updated_at=#{row.updatedAt}
+        WHERE revision_id=#{row.revisionId} AND edge_id=#{row.edgeId} AND row_version=#{expectedVersion}
+    </update>
+    <select id="list" resultMap="row">SELECT
+        revision_id,edge_id,source_node_id,target_node_id,ordinal,condition_expression,layout,edge_fields,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_edge WHERE revision_id=#{parentId} AND status_cd='VALID' ORDER BY ordinal
+    </select>
+    <select id="deleted" resultMap="row">SELECT
+        revision_id,edge_id,source_node_id,target_node_id,ordinal,condition_expression,layout,edge_fields,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_edge WHERE revision_id=#{parentId} AND status_cd='DELETED' ORDER BY ordinal
+    </select>
+    <update id="retire">UPDATE newplatform.workflow_edge SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE revision_id=#{parentId} AND
+        status_cd='VALID'
+    </update>
+    <select id="listForRevisions" resultMap="row">SELECT
+        revision_id,edge_id,source_node_id,target_node_id,ordinal,condition_expression,layout,edge_fields,status_cd,row_version,created_at,updated_at
+        FROM newplatform.workflow_edge WHERE
+        <choose>
+            <when test="revisionIds != null and revisionIds.size() > 0">revision_id IN
+                <foreach collection="revisionIds" item="revisionId" open="(" separator="," close=")">#{revisionId}
+                </foreach>
+            </when>
+            <otherwise>1=0</otherwise>
+        </choose>
+        AND status_cd='VALID' ORDER BY revision_id,ordinal
+    </select>
+</mapper>

@@ -1,0 +1,31 @@
+{
+  "manifestVersion": "resource-creation-integration/1",
+  "date": "2026-11-03",
+  "task": "STAR-5",
+  "baseCommit": "c1ae4d20a6e044aee2094cb7b178e53e57fd4a1f",
+  "worktree": "UNCOMMITTED_SHARED_DOCUMENTS_PRESERVED",
+  "status": "LOCAL_CHECKS_PASSED_INTEGRATION_BLOCKED",
+  "secrets": "仅通过获批安全通道提供本地引用，不填写凭证值、Cookie、个人正文",
+  "authorizations": {
+    "localSourceTestsDocsPendingSql": true,
+    "publicDependencyDownloadAndBuild": true,
+    "businessDatabaseAccessOrWrites": false,
+    "applyDdl": false,
+    "businessServiceStartStop": false,
+    "realModelOrPaidBusinessCalls": false,
+    "gitCommitPushBranchChange": false
+  },
+  "inputs": [
+    { "id": "ENV-DB", "status": "MISSING", "requires": ["独立数据库/schema/版本", "应用账户安全引用", "DDL及测试数据写入批准", "备份及恢复点", "005审查及部署记录"], "blocks": ["M-01..10", "RC-01..04"] },
+    { "id": "ENV-SERVICE", "status": "MISSING", "requires": ["本检出服务启停批准", "监听及前后端代理", "浏览器测试身份"], "candidatePortsOnly": [28080, 25173], "portsReserved": false, "blocks": ["实际HTTP", "浏览器", "停止/重连/精确导航"] },
+    { "id": "AUTH", "status": "MISSING", "requires": ["有创建资格本人", "无创建资格", "越组织", "USE无VIEW", "VIEW", "确认后撤权", "API Key拒绝", "本人及他人文件"], "blocks": ["AC-12", "AC-16..18"] },
+    { "id": "MODEL", "status": "MISSING", "requires": ["同一文本M的已发布ID/安全引用", "可工具M", "图片或文件能力", "调用及费用批准", "计量核对方法", "零MODEL场景"], "localControlledProvider": "PASSED_NATIVE_SDK_HTTP_ONLY", "blocks": ["真实模型多轮", "RC-05..07端到端", "真实provider门禁"] },
+    { "id": "TOOL-HTTP", "status": "MISSING", "requires": ["真实只读接口资料", "地址/方法/参数/输入输出Schema", "安全credentialRef及鉴权约定"], "blocks": ["M-03/04 HTTP"] },
+    { "id": "TOOL-JAVA", "status": "MISSING", "requires": ["真实已注册handlerId", "原生参数Schema及说明"], "blocks": ["M-03/04 JAVA"] },
+    { "id": "TOOL-SCRIPT", "status": "MISSING", "requires": ["既有合法已发布SCRIPT ID/版本", "输入输出Schema"], "blocks": ["M-03/04 SCRIPT"] },
+    { "id": "TOOL-WEB-SEARCH", "status": "MISSING", "requires": ["真实provider配置", "输入输出Schema及数量映射", "必要安全引用"], "blocks": ["M-03/04 WEB_SEARCH"] },
+    { "id": "KNOWLEDGE", "status": "MISSING", "requires": ["真实原文件附件ID/hash", "用户共享许可", "已发布Embedding/维度", "独立Qdrant/安全引用", "索引操作批准", "解析/索引失败样本"], "emptyKnowledgeSubstituteAllowed": false, "blocks": ["M-05/06", "AC-09"] },
+    { "id": "SKILL", "status": "MISSING", "requires": ["合法原ZIP附件ID/hash", "用户规则正文", "相对资产布局", "非法/存储失败样本"], "localSyntheticNativeParser": "PASSED_NOT_REAL_STORAGE", "blocks": ["M-07/08", "AC-10"] },
+    { "id": "SCHEDULE", "status": "MISSING", "requires": ["有USE的已发布AGENT/WORKFLOW ID及版本", "输入Schema及参数", "ONCE明确日期/时区", "INTERVAL", "CRON", "草稿入口拒绝样本"], "creationEnabledMustBe": false, "localThreeKindsPreview": "PASSED_NOT_PERSISTED_OR_TRIGGERED", "blocks": ["M-09/10", "AC-11"] }
+  ]
+}

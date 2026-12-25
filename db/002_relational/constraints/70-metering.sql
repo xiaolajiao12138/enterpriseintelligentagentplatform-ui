@@ -1,0 +1,25 @@
+-- 第二阶段建立跨域外键；先完成全部 create 和历史数据预检。
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_run_id_fk FOREIGN KEY (run_id) REFERENCES runtime_run(id);
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_principal_id_fk FOREIGN KEY (principal_id) REFERENCES iam_principal(id);
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_api_key_id_fk FOREIGN KEY (api_key_id) REFERENCES open_api_key(id);
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_model_resource_id_fk FOREIGN KEY (model_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE meter_call_org ADD CONSTRAINT meter_call_org_call_id_fk FOREIGN KEY (call_id) REFERENCES meter_model_call(id);
+ALTER TABLE meter_call_quota ADD CONSTRAINT meter_call_quota_call_id_fk FOREIGN KEY (call_id) REFERENCES meter_model_call(id);
+ALTER TABLE meter_call_quota ADD CONSTRAINT meter_call_quota_quota_id_fk FOREIGN KEY (quota_id) REFERENCES meter_quota_rule(id);
+ALTER TABLE meter_quota_rule ADD CONSTRAINT meter_quota_rule_subject_principal_id_fk FOREIGN KEY (subject_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE meter_quota_rule ADD CONSTRAINT meter_quota_rule_subject_org_id_fk FOREIGN KEY (subject_org_id) REFERENCES iam_org(id);
+ALTER TABLE meter_quota_rule ADD CONSTRAINT meter_quota_rule_model_resource_id_fk FOREIGN KEY (model_resource_id) REFERENCES asset_resource(id);
+ALTER TABLE meter_quota_rule ADD CONSTRAINT meter_quota_rule_created_by_fk FOREIGN KEY (created_by) REFERENCES iam_principal(id);
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_model_resource_id_model_revision_id_fk FOREIGN KEY (model_resource_id,model_revision_id) REFERENCES asset_revision(resource_id,id);
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_call_uq UNIQUE(call_id);
+ALTER TABLE meter_quota_rule ADD CONSTRAINT meter_quota_subject_ck CHECK ((subject_type='GLOBAL' AND subject_principal_id IS NULL AND subject_org_id IS NULL) OR (subject_type='USER' AND subject_principal_id IS NOT NULL AND subject_org_id IS NULL) OR (subject_type='ORG' AND subject_principal_id IS NULL AND subject_org_id IS NOT NULL));
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_input_tokens_ck CHECK (input_tokens IS NULL OR input_tokens>=0);
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_output_tokens_ck CHECK (output_tokens IS NULL OR output_tokens>=0);
+ALTER TABLE meter_model_call ADD CONSTRAINT meter_model_call_total_tokens_ck CHECK (total_tokens IS NULL OR total_tokens>=0);
+CREATE INDEX meter_call_api_time_idx ON meter_model_call(api_key_id,started_at,id);
+CREATE INDEX meter_call_principal_time_idx ON meter_model_call(principal_id,started_at,id);
+CREATE INDEX meter_call_model_time_idx ON meter_model_call(model_resource_id,capability,started_at);
+CREATE INDEX meter_call_api_request_idx ON meter_model_call(api_key_id,request_id);
+CREATE INDEX meter_call_run_idx ON meter_model_call(run_id);
+CREATE INDEX meter_call_org_reverse_idx ON meter_call_org(org_id,call_id);
+CREATE INDEX meter_quota_subject_idx ON meter_quota_rule(subject_type,subject_principal_id,subject_org_id);

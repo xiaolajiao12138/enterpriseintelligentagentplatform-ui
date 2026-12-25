@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.assets.ResourceCatalogMapper">
+  <!-- 目录筛选必须使用实际可见投影：VIEW/EDIT读取草稿，其他动作沿用精确发布ID优先及发布号回退。 -->
+  <sql id="ResourceProjection">
+      FROM newplatform.asset_resource r
+      LEFT JOIN newplatform.asset_revision d ON d.resource_id=r.id AND d.revision_kind='DRAFT' AND d.status_cd='VALID'
+      LEFT JOIN newplatform.asset_revision exact_revision ON exact_revision.id=r.id || ':' ||
+      CAST(COALESCE(r.published_version,0) AS TEXT)
+      LEFT JOIN newplatform.asset_revision published ON published.status_cd='VALID' AND published.revision_kind!='DRAFT'
+      AND ((exact_revision.id IS NOT NULL AND published.id=exact_revision.id)
+        OR (exact_revision.id IS NULL AND published.resource_id=r.id AND published.revision_kind='PUBLISHED' AND published.published_version=COALESCE(r.published_version,0)))
+      LEFT JOIN newplatform.asset_revision v ON v.id=CASE
+      <if test="filter.configurationIds != null and !filter.configurationIds.isEmpty()">
+        WHEN r.id IN <foreach collection="filter.configurationIds" item="id" open="(" separator="," close=")">#{id}</foreach> THEN d.id
+      </if>
+      WHEN published.id IS NOT NULL THEN published.id ELSE d.id END
+      LEFT JOIN newplatform.model_definition model ON model.revision_id=v.id
+      LEFT JOIN newplatform.agent_definition agent ON agent.revision_id=v.id
+      LEFT JOIN newplatform.knowledge_base_definition knowledge ON knowledge.revision_id=v.id
+      LEFT JOIN newplatform.tool_definition tool ON tool.revision_id=v.id
+      LEFT JOIN newplatform.iam_user author ON author.id=r.owner_principal_id AND author.status_cd='VALID'
+  </sql>
+  <sql id="ResourceFilters">
+    WHERE r.status_cd='VALID'
+    <choose><when test="filter.visibleIds != null and !filter.visibleIds.isEmpty()">AND r.id IN <foreach collection="filter.visibleIds" item="id" open="(" separator="," close=")">#{id}</foreach></when><otherwise>AND FALSE</otherwise></choose>
+    <if test="filter.selectedIds != null"><choose><when test="!filter.selectedIds.isEmpty()">AND r.id IN <foreach collection="filter.selectedIds" item="id" open="(" separator="," close=")">#{id}</foreach></when><otherwise>AND FALSE</otherwise></choose></if>
+    <if test="filter.excludedIds != null and !filter.excludedIds.isEmpty()">AND r.id NOT IN <foreach collection="filter.excludedIds" item="id" open="(" separator="," close=")">#{id}</foreach></if>
+    <if test="filter.type != null">AND r.resource_type=#{filter.type}</if>
+      <if test="filter.allowedTypes != null and !filter.allowedTypes.isEmpty()">
+          AND r.resource_type IN
+          <foreach collection="filter.allowedTypes" item="allowedType" open="(" separator="," close=")">#{allowedType}
+          </foreach>
+      </if>
+      <if test="filter.excludedToolKind != null">
+          AND (r.resource_type != 'TOOL' OR tool.tool_kind IS DISTINCT FROM #{filter.excludedToolKind})
+      </if>
+      <if test="filter.excludedPolicyType != null">
+          AND (r.resource_type != 'TOOL' OR tool.tool_kind IS DISTINCT FROM 'KNOWLEDGE_POLICY'
+          OR tool.policy_type IS DISTINCT FROM #{filter.excludedPolicyType})
+      </if>
+    <if test="filter.status != null">AND r.lifecycle_status=#{filter.status}</if>
+    <if test="filter.category != null">AND v.category=#{filter.category}</if>
+      <if test="filter.tag != null">AND EXISTS (SELECT 1 FROM newplatform.asset_revision_tag t WHERE t.revision_id=v.id
+          AND t.status_cd='VALID' AND t.tag=#{filter.tag})
+      </if>
+    <if test="filter.onlyMine">AND r.owner_principal_id=#{filter.userId}</if>
+    <!-- 收藏沿用原合成主键语义，不因历史principal/resource列差异扩大匹配。 -->
+      <if test="filter.onlyFavorites">AND EXISTS (SELECT 1 FROM newplatform.asset_favorite f WHERE f.id=#{filter.userId}
+          || ':' || r.id AND f.status_cd='VALID' AND f.enabled)
+      </if>
+    <if test="filter.provider != null">AND r.resource_type='MODEL' AND COALESCE(NULLIF(model.provider,''),'未登记')=#{filter.provider}</if>
+    <if test="filter.protocol != null">AND r.resource_type='MODEL' AND COALESCE(NULLIF(model.protocol,''),'OPENAI_COMPATIBLE')=#{filter.protocol}</if>
+      <if test="filter.capability != null">AND r.resource_type='MODEL' AND EXISTS (SELECT 1 FROM
+          newplatform.model_capability c WHERE c.revision_id=v.id AND c.status_cd='VALID'
+      <choose><when test="!filter.capabilities.isEmpty()">AND c.capability IN <foreach collection="filter.capabilities" item="capability" open="(" separator="," close=")">#{capability}</foreach></when><otherwise>AND FALSE</otherwise></choose>)</if>
+    <if test="filter.agentRole != null">AND r.resource_type='AGENT' AND COALESCE(agent.agent_role,'MAIN')=#{filter.agentRole}</if>
+    <if test="filter.retrievalMode != null">AND r.resource_type='KNOWLEDGE' AND (CASE WHEN knowledge.retrieval_mode='KEYWORD' THEN 'KEYWORD' ELSE 'GENERAL' END)=#{filter.retrievalMode}</if>
+    <if test="filter.toolKind != null">AND r.resource_type='TOOL'
+      <choose><when test="filter.toolKind == '!WEB_SEARCH'">AND COALESCE(tool.tool_kind,'')!='WEB_SEARCH'</when><otherwise>AND tool.tool_kind=#{filter.toolKind}</otherwise></choose>
+    </if>
+    <if test="filter.q != null">
+      AND POSITION(LOWER(#{filter.q}) IN LOWER(CONCAT_WS(' ',v.name,COALESCE(v.description,''),COALESCE(v.category,''),
+        COALESCE((SELECT string_agg(t.tag,' ' ORDER BY t.ordinal) FROM newplatform.asset_revision_tag t WHERE
+        t.revision_id=v.id AND t.status_cd='VALID'),''),
+        CASE WHEN r.owner_principal_id IS NULL OR r.owner_principal_id='' THEN '未登记' ELSE COALESCE(author.display_name,r.owner_principal_id) END,
+        CASE WHEN r.resource_type='MODEL' THEN COALESCE(model.provider_model,'') ELSE '' END))) &gt; 0
+    </if>
+  </sql>
+  <select id="countResources" resultType="long">SELECT COUNT(*) <include refid="ResourceProjection"/><include refid="ResourceFilters"/></select>
+  <select id="resourceIds" resultType="string">SELECT r.id <include refid="ResourceProjection"/><include refid="ResourceFilters"/> ORDER BY r.created_at,r.id LIMIT #{limit} OFFSET #{offset}</select>
+  <select id="categories" resultType="string">SELECT DISTINCT v.category <include refid="ResourceProjection"/><include refid="ResourceFilters"/> AND v.category IS NOT NULL AND v.category!='' ORDER BY 1</select>
+    <select id="tags" resultType="string">SELECT DISTINCT tag.tag
+        <include refid="ResourceProjection"/>
+        JOIN newplatform.asset_revision_tag tag ON tag.revision_id=v.id AND tag.status_cd='VALID'
+        <include refid="ResourceFilters"/>
+        AND tag.tag!='' ORDER BY 1
+    </select>
+  <select id="providers" resultType="string">SELECT DISTINCT COALESCE(NULLIF(model.provider,''),'未登记') <include refid="ResourceProjection"/><include refid="ResourceFilters"/> AND r.resource_type='MODEL' ORDER BY 1</select>
+  <select id="protocols" resultType="string">SELECT DISTINCT COALESCE(NULLIF(model.protocol,''),'OPENAI_COMPATIBLE') <include refid="ResourceProjection"/><include refid="ResourceFilters"/> AND r.resource_type='MODEL' ORDER BY 1</select>
+
+    <!-- 数组、分页和计数统一按有效成员及菜单判断内容，历史删除引用不阻止分配。 -->
+    <sql id="BundleNeedsCleanup">(NOT EXISTS (SELECT 1 FROM newplatform.auth_bundle_item i JOIN
+        newplatform.asset_resource r ON
+        r.id=i.resource_id AND r.status_cd='VALID' WHERE i.bundle_id=b.id AND i.status_cd='VALID') AND NOT EXISTS
+        (SELECT 1 FROM newplatform.auth_bundle_menu m WHERE m.bundle_id=b.id AND m.status_cd='VALID'))
+    </sql>
+    <sql id="BundleFilters">FROM newplatform.auth_resource_bundle b WHERE b.status_cd='VALID'
+    <!-- 搜索与count共享字面包含条件，百分号和下划线不扩大匹配范围。 -->
+    <if test="q != null">AND STRPOS(LOWER(COALESCE(b.name,'') || ' ' || COALESCE(b.description,'') || ' ' || b.id),LOWER(#{q}))&gt;0</if>
+    AND ((<include refid="BundleNeedsCleanup"/> AND (#{admin} OR b.created_by=#{userId})) OR (NOT <include refid="BundleNeedsCleanup"/> AND (#{admin} OR #{allocator})))
+        AND NOT EXISTS (SELECT 1 FROM newplatform.auth_bundle_item i JOIN newplatform.asset_resource r ON
+        r.id=i.resource_id AND r.status_cd='VALID' WHERE i.bundle_id=b.id AND i.status_cd='VALID'
+      <choose><when test="resourceIds != null and !resourceIds.isEmpty()">AND r.id NOT IN <foreach collection="resourceIds" item="resourceId" open="(" separator="," close=")">#{resourceId}</foreach></when><otherwise>AND TRUE</otherwise></choose>)
+  </sql>
+  <select id="countBundles" resultType="long">SELECT COUNT(*) <include refid="BundleFilters"/></select>
+  <select id="bundleIds" resultType="string">SELECT b.id <include refid="BundleFilters"/> ORDER BY b.created_at,b.id LIMIT #{limit} OFFSET #{offset}</select>
+    <sql id="BundleGrantFilters">FROM newplatform.auth_bundle_grant WHERE bundle_id=#{bundleId} AND status_cd='VALID'
+    </sql>
+  <select id="countBundleGrants" resultType="long">SELECT COUNT(*) <include refid="BundleGrantFilters"/></select>
+  <select id="bundleGrantIds" resultType="string">SELECT id <include refid="BundleGrantFilters"/> ORDER BY created_at,id LIMIT #{limit} OFFSET #{offset}</select>
+</mapper>

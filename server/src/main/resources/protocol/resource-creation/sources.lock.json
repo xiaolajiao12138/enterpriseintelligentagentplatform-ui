@@ -1,0 +1,108 @@
+{
+  "contract": "resource-creation/1",
+  "agUi": "1.0",
+  "a2ui": "0.8",
+  "catalog": "creation-catalog/1",
+  "sources": [
+    {
+      "repository": "ag-ui-protocol/ag-ui",
+      "commit": "1a9b3db4ea5145f263c66049e836c8896df66269",
+      "sourcePath": "spec/1.0/schema.json",
+      "localPath": "ag-ui/schema.json",
+      "sourceUrl": "https://api.github.com/repos/ag-ui-protocol/ag-ui/contents/spec/1.0/schema.json?ref=1a9b3db4ea5145f263c66049e836c8896df66269",
+      "bytes": 94359,
+      "sha256": "4b5c93226838a0e72d88e6c5df20633c686c49fcb75d9be2815c6cbf9e48e71a",
+      "gitBlob": "c2ce3c18036b6bb2afe583a9b916959e7dcd9b78"
+    },
+    {
+      "repository": "ag-ui-protocol/ag-ui",
+      "commit": "1a9b3db4ea5145f263c66049e836c8896df66269",
+      "sourcePath": "sdks/typescript/packages/core/package.json",
+      "localPath": "ag-ui/core-package.json",
+      "sourceUrl": "https://api.github.com/repos/ag-ui-protocol/ag-ui/contents/sdks/typescript/packages/core/package.json?ref=1a9b3db4ea5145f263c66049e836c8896df66269",
+      "bytes": 1781,
+      "sha256": "a9680f6dcc9274bd128e8ca2e0ca7445f0b107d099e8fd3cd96b2c719349d6b2",
+      "gitBlob": "27c0f5f568e5cff5edee3a657cb0a394a3e389e4"
+    },
+    {
+      "repository": "ag-ui-protocol/ag-ui",
+      "commit": "1a9b3db4ea5145f263c66049e836c8896df66269",
+      "sourcePath": "sdks/typescript/packages/client/package.json",
+      "localPath": "ag-ui/client-package.json",
+      "sourceUrl": "https://api.github.com/repos/ag-ui-protocol/ag-ui/contents/sdks/typescript/packages/client/package.json?ref=1a9b3db4ea5145f263c66049e836c8896df66269",
+      "bytes": 1926,
+      "sha256": "5fd6d197f885ef7d88afb66296d516c2aa72bff492e49adc7fa05e64df72c93f",
+      "gitBlob": "ce056e076d53cc1796e00989a60e3a26bda3b82c"
+    },
+    {
+      "repository": "ag-ui-protocol/ag-ui",
+      "commit": "1a9b3db4ea5145f263c66049e836c8896df66269",
+      "sourcePath": "sdks/typescript/packages/client/src/agent/agent.ts",
+      "localPath": "ag-ui/agent.ts",
+      "sourceUrl": "https://api.github.com/repos/ag-ui-protocol/ag-ui/contents/sdks/typescript/packages/client/src/agent/agent.ts?ref=1a9b3db4ea5145f263c66049e836c8896df66269",
+      "bytes": 37898,
+      "sha256": "88c289f334ac620aa69d1319521cb620160d39ceddddfc668da4838968ad3086",
+      "gitBlob": "d8f218c9a2f6fb3037969e37739a92122a62bb93"
+    },
+    {
+      "repository": "a2ui-project/a2ui",
+      "commit": "9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "sourcePath": "specification/v0_8/json/server_to_client.json",
+      "localPath": "a2ui/server_to_client.json",
+      "sourceUrl": "https://api.github.com/repos/a2ui-project/a2ui/contents/specification/v0_8/json/server_to_client.json?ref=9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "bytes": 6004,
+      "sha256": "03942a4a1bcafb1043e33ccdbf16df94630decb7b467ae4167dd0684481088e7",
+      "gitBlob": "b88e073451cdc556fc3086d2f21a822f7ea829c6"
+    },
+    {
+      "repository": "a2ui-project/a2ui",
+      "commit": "9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "sourcePath": "specification/v0_8/json/client_to_server.json",
+      "localPath": "a2ui/client_to_server.json",
+      "sourceUrl": "https://api.github.com/repos/a2ui-project/a2ui/contents/specification/v0_8/json/client_to_server.json?ref=9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "bytes": 1561,
+      "sha256": "c2ae6897203f80bde955ca0dd9fae6ddbf3b985a92b5ebf6f4ad4123364ecb59",
+      "gitBlob": "510518267e6fa6cc8945bdf63d0896102535bbf2"
+    },
+    {
+      "repository": "a2ui-project/a2ui",
+      "commit": "9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "sourcePath": "specification/v0_8/json/standard_catalog_definition.json",
+      "localPath": "a2ui/standard_catalog_definition.json",
+      "sourceUrl": "https://api.github.com/repos/a2ui-project/a2ui/contents/specification/v0_8/json/standard_catalog_definition.json?ref=9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "bytes": 23293,
+      "sha256": "1639716885e588f9e0d54f4b34304989dd4e6be01e18d8374741f1d2e6a08a2e",
+      "gitBlob": "29cb2a43edfd4a40a73a0beede9e0bfcff556c68"
+    },
+    {
+      "repository": "a2ui-project/a2ui",
+      "commit": "9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "sourcePath": "specification/v0_8/docs/a2ui_protocol.md",
+      "localPath": "a2ui/a2ui_protocol.md",
+      "sourceUrl": "https://api.github.com/repos/a2ui-project/a2ui/contents/specification/v0_8/docs/a2ui_protocol.md?ref=9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "bytes": 34309,
+      "sha256": "6ddfb3049e3196bc1f13b7f5b2756e1e9e02e663f7aa272ee01b831b87527248",
+      "gitBlob": "fee1ebffbb5eaf286ef4d009f74787100bde4868"
+    },
+    {
+      "repository": "ag-ui-protocol/ag-ui",
+      "commit": "1a9b3db4ea5145f263c66049e836c8896df66269",
+      "sourcePath": "LICENSE",
+      "localPath": "ag-ui/LICENSE",
+      "sourceUrl": "https://api.github.com/repos/ag-ui-protocol/ag-ui/contents/LICENSE?ref=1a9b3db4ea5145f263c66049e836c8896df66269",
+      "bytes": 1056,
+      "sha256": "06dcddbb6908a0c6dd4a9e8ec822eea41d5a460a53089fecccc8a68049e99241",
+      "gitBlob": "b77bf2ab726c6e7cb5a81a9d3b7dc38266ebfd3d"
+    },
+    {
+      "repository": "a2ui-project/a2ui",
+      "commit": "9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "sourcePath": "LICENSE",
+      "localPath": "a2ui/LICENSE",
+      "sourceUrl": "https://api.github.com/repos/a2ui-project/a2ui/contents/LICENSE?ref=9e8a9bac5f08cdb01e4f181d0aa9438ca2e5161b",
+      "bytes": 12730,
+      "sha256": "8c8b5b632d56c4c1658296963c693db5396772a33caaddb9a22593c4155c437a",
+      "gitBlob": "b24d03ff56002c5252a12265de3c958ba96c9162"
+    }
+  ]
+}

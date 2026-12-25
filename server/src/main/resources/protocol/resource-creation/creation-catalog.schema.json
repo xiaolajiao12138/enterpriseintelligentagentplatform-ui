@@ -1,0 +1,524 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:newplatform:a2ui:resource-creation:0.8:1",
+  "title": "creation-catalog/1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Column"
+      ],
+      "properties": {
+        "Column": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "type": "object",
+              "description": "Defines the children. Use 'explicitList' for a fixed set of children, or 'template' to generate children from a data list.",
+              "additionalProperties": false,
+              "properties": {
+                "explicitList": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "explicitList"
+              ]
+            },
+            "distribution": {
+              "type": "string",
+              "description": "Defines the arrangement of children along the main axis (vertically). This corresponds to the CSS 'justify-content' property.",
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "spaceBetween",
+                "spaceAround",
+                "spaceEvenly"
+              ]
+            },
+            "alignment": {
+              "type": "string",
+              "description": "Defines the alignment of children along the cross axis (horizontally). This corresponds to the CSS 'align-items' property.",
+              "enum": [
+                "center",
+                "end",
+                "start",
+                "stretch"
+              ]
+            }
+          },
+          "required": [
+            "children"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Row"
+      ],
+      "properties": {
+        "Row": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "children": {
+              "type": "object",
+              "description": "Defines the children. Use 'explicitList' for a fixed set of children, or 'template' to generate children from a data list.",
+              "additionalProperties": false,
+              "properties": {
+                "explicitList": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "explicitList"
+              ]
+            },
+            "distribution": {
+              "type": "string",
+              "description": "Defines the arrangement of children along the main axis (horizontally). This corresponds to the CSS 'justify-content' property.",
+              "enum": [
+                "center",
+                "end",
+                "spaceAround",
+                "spaceBetween",
+                "spaceEvenly",
+                "start"
+              ]
+            },
+            "alignment": {
+              "type": "string",
+              "description": "Defines the alignment of children along the cross axis (vertically). This corresponds to the CSS 'align-items' property.",
+              "enum": [
+                "start",
+                "center",
+                "end",
+                "stretch"
+              ]
+            }
+          },
+          "required": [
+            "children"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Text"
+      ],
+      "properties": {
+        "Text": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "object",
+              "description": "The text content to display. This can be a literal string or a reference to a value in the data model ('path', e.g., '/doc/title'). While simple Markdown formatting is supported (i.e. without HTML, images, or links), utilizing dedicated UI components is generally preferred for a richer and more structured presentation.",
+              "additionalProperties": false,
+              "properties": {
+                "literalString": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "usageHint": {
+              "type": "string",
+              "description": "A hint for the base text style. One of:\n- `h1`: Largest heading.\n- `h2`: Second largest heading.\n- `h3`: Third largest heading.\n- `h4`: Fourth largest heading.\n- `h5`: Fifth largest heading.\n- `caption`: Small text for captions.\n- `body`: Standard body text.",
+              "enum": [
+                "h1",
+                "h2",
+                "h3",
+                "h4",
+                "h5",
+                "caption",
+                "body"
+              ]
+            }
+          },
+          "required": [
+            "text"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "TextField"
+      ],
+      "properties": {
+        "TextField": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "object",
+              "description": "The text label for the input field. This can be a literal string or a reference to a value in the data model ('path, e.g. '/user/name').",
+              "additionalProperties": false,
+              "properties": {
+                "literalString": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "text": {
+              "type": "object",
+              "description": "The value of the text field. This can be a literal string or a reference to a value in the data model ('path', e.g. '/user/name').",
+              "additionalProperties": false,
+              "properties": {
+                "literalString": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "textFieldType": {
+              "type": "string",
+              "description": "The type of input field to display.",
+              "enum": [
+                "date",
+                "longText",
+                "number",
+                "shortText",
+                "obscured"
+              ]
+            },
+            "validationRegexp": {
+              "type": "string",
+              "description": "A regular expression used for client-side validation of the input."
+            }
+          },
+          "required": [
+            "label"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "MultipleChoice"
+      ],
+      "properties": {
+        "MultipleChoice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "selections",
+            "options"
+          ],
+          "properties": {
+            "selections": {
+              "type": "object",
+              "description": "The currently selected values for the component. This can be a literal array of strings or a path to an array in the data model('path', e.g. '/hotel/options').",
+              "additionalProperties": false,
+              "properties": {
+                "literalArray": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "options": {
+              "type": "array",
+              "description": "An array of available options for the user to choose from.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "object",
+                    "description": "The text to display for this option. This can be a literal string or a reference to a value in the data model (e.g. '/option/label').",
+                    "additionalProperties": false,
+                    "properties": {
+                      "literalString": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "The value to be associated with this option when selected."
+                  }
+                },
+                "required": [
+                  "label",
+                  "value"
+                ]
+              }
+            },
+            "maxAllowedSelections": {
+              "type": "integer",
+              "description": "The maximum number of options that the user is allowed to select."
+            },
+            "variant": {
+              "type": "string",
+              "description": "The display style of the component.",
+              "enum": [
+                "checkbox",
+                "chips"
+              ]
+            },
+            "filterable": {
+              "type": "boolean",
+              "description": "If true, displays a search input to filter the options."
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "CheckBox"
+      ],
+      "properties": {
+        "CheckBox": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": {
+              "type": "object",
+              "description": "The text to display next to the checkbox. Defines the value as either a literal value or a path to data model ('path', e.g. '/option/label').",
+              "additionalProperties": false,
+              "properties": {
+                "literalString": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "value": {
+              "type": "object",
+              "description": "The current state of the checkbox (true for checked, false for unchecked). This can be a literal boolean ('literalBoolean') or a reference to a value in the data model ('path', e.g. '/filter/open').",
+              "additionalProperties": false,
+              "properties": {
+                "literalBoolean": {
+                  "type": "boolean"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "label",
+            "value"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "DateTimeInput"
+      ],
+      "properties": {
+        "DateTimeInput": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "type": "object",
+              "description": "The selected date and/or time value in ISO 8601 format. This can be a literal string ('literalString') or a reference to a value in the data model ('path', e.g. '/user/dob').",
+              "additionalProperties": false,
+              "properties": {
+                "literalString": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              }
+            },
+            "enableDate": {
+              "type": "boolean",
+              "description": "If true, allows the user to select a date."
+            },
+            "enableTime": {
+              "type": "boolean",
+              "description": "If true, allows the user to select a time."
+            }
+          },
+          "required": [
+            "value"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Button"
+      ],
+      "properties": {
+        "Button": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "child": {
+              "type": "string",
+              "description": "The ID of the component to display in the button, typically a Text component."
+            },
+            "primary": {
+              "type": "boolean",
+              "description": "Indicates if this button should be styled as the primary action."
+            },
+            "action": {
+              "type": "object",
+              "description": "The client-side action to be dispatched when the button is clicked. It includes the action's name and an optional context payload.",
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "enum": [
+                    "clarify",
+                    "update_proposal",
+                    "confirm_create",
+                    "cancel_proposal"
+                  ]
+                },
+                "context": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "value": {
+                        "type": "object",
+                        "description": "Defines the value to be included in the context as either a literal value or a path to a data model value (e.g. '/user/name').",
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "literalString": {
+                            "type": "string"
+                          },
+                          "literalNumber": {
+                            "type": "number"
+                          },
+                          "literalBoolean": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "value"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "name"
+              ]
+            }
+          },
+          "required": [
+            "child",
+            "action"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "FileReference"
+      ],
+      "properties": {
+        "FileReference": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "label",
+            "fileIds",
+            "purpose"
+          ],
+          "properties": {
+            "label": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "literalString": {
+                  "type": "string"
+                },
+                "path": {
+                  "type": "string"
+                }
+              },
+              "minProperties": 1
+            },
+            "fileIds": {
+              "type": "object",
+              "additionalProperties": false,
+              "minProperties": 1,
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "literalArray": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "purpose": {
+              "enum": [
+                "KNOWLEDGE_MATERIAL",
+                "SKILL_PACKAGE"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

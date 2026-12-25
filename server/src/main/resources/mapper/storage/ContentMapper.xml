@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.storage.ContentMapper">
+  <resultMap id="content" type="com.shenzhenenergy.newplatform.persistence.storage.ContentRow">
+    <result column="category" property="category" />
+    <result column="content_key" property="contentKey" />
+    <result column="content" property="content" jdbcType="BINARY" />
+    <result column="size_bytes" property="sizeBytes" />
+    <result column="sha256" property="sha256" />
+  </resultMap>
+    <select id="findContent" resultMap="content">SELECT category,content_key,content,size_bytes,sha256 FROM
+        newplatform.platform_binary_content WHERE category=#{category} AND content_key=#{key}
+    </select>
+    <insert id="insertContent">INSERT INTO
+        newplatform.platform_binary_content(category,content_key,content,size_bytes,sha256)
+        VALUES(#{row.category},#{row.contentKey},#{row.content,jdbcType=BINARY},#{row.sizeBytes},#{row.sha256})
+    </insert>
+    <select id="findCredential" resultType="string">SELECT encrypted_value FROM newplatform.platform_credential WHERE
+        name=#{name}
+    </select>
+    <select id="credentialNames" resultType="string">SELECT name FROM newplatform.platform_credential ORDER BY name
+    </select>
+    <insert id="insertCredential">INSERT INTO newplatform.platform_credential(name,encrypted_value)
+        VALUES(#{name},#{value})
+    </insert>
+    <update id="updateCredential">UPDATE newplatform.platform_credential SET
+        encrypted_value=#{value},row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE name=#{name}
+    </update>
+</mapper>

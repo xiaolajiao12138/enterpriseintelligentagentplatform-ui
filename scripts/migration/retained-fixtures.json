@@ -1,0 +1,583 @@
+{
+  "formatVersion": 1,
+  "sourceBackup": "backups/relational/20261026_021724_baseline/manifest.json",
+  "policy": "仅显式逐行匹配以下已核实脚本生成且不满足领域结构的历史验收记录。无前缀运行规则、不删除源记录、不排除正式审计链；任何新记录或摘要变化均须重新核查。",
+  "entries": [
+    {
+      "kind": "file",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-active-file",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "53e6fda773ac3ed807a1896e6cd725cbc420513656259b45e052af2e5ead57bd",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "file",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-file",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "b25da035586f1205a13719f4a51312b698d07a0ddba7e6173d16eabd2f1bf094",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "file",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-local-file",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "020a93faa0ce50f3de87b548743b1375b5519e50567b50073a49d430e1a10b98",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "file",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-recent-file",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "c6fa968f40ff042da63773366dfc033eb51c696e4d2ae6b6d56059ceae29a009",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-chunk",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-active-chunk",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "1d0d842c475efde77dab111f30e9e5d67eb03ae6841ba43a636a84e084b96331",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-chunk",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-fallback-chunk",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "3f0fef658c544269b1d41cb15bc4b73fc909fe0143bb1eea5b18557dcf005aad",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-chunk",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-old-chunk",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "f63087e67a6c2a5fd94cf386de7d0cddf71d79206ef9d9efb0b016f572a0f669",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-document",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-doc",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "eccee89befb77041a75281b29f33ea1da4e27a90c94062bb11834dfcd87b7117",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-document",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-previous-doc",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "7ddd02012d82cdef8518116870cf709ab4a6121a73165ac5922ef2aa11137ed4",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-document",
+      "id": "gap-knowledge-race-15258a10-knowledge-doc",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "807093b284c0befbad4d438d3c995b68ef25e4fdca138951e2e404fe5d5510be",
+      "reason": "旧并发附件验证脚本直接写入的最小权限探针：知识资源无发布历史，文档缺知识空间/处理字段，授权仅用于该不完整探针；三条原样保留，不构造虚假发布版本。",
+      "provenance": "scripts/verification/gaps/knowledge_attachment_race.jsh:199-202"
+    },
+    {
+      "kind": "knowledge-document-version",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-doc:1",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "4bde899739bcc9cce4948146639fffcf5020e17edcb4301e06e903cab6fb7f0d",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-document-version",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-doc:2",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "9fb8ae74960fc9d020b038c38d74bf4d7abb707c16716fd42b04a358aa920ea2",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-document-version",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-doc:recent",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "e9c315035ca7bbd3662dcaa91228d2a5809be53713c68ac4b2c7041350400d76",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "knowledge-document-version",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-previous-doc:2",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "1ef4bf57440c0a629c01050dbf7805beea02a6b6ba71411f4e8938aff6eb6808",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "resource",
+      "id": "gap-knowledge-race-15258a10-knowledge-view",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "67793f9518280db99e8dfbac59a05d4468acaa903b365f856b96989eaf2dfe42",
+      "reason": "旧并发附件验证脚本直接写入的最小权限探针：知识资源无发布历史，文档缺知识空间/处理字段，授权仅用于该不完整探针；三条原样保留，不构造虚假发布版本。",
+      "provenance": "scripts/verification/gaps/knowledge_attachment_race.jsh:199-202"
+    },
+    {
+      "kind": "resource-grant",
+      "id": "gap-knowledge-race-15258a10-knowledge-view-grant",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "e4de04c6ebc837268806b52e3d707de68a019e022099f4e480ba1e9729f380d7",
+      "reason": "旧并发附件验证脚本直接写入的最小权限探针：知识资源无发布历史，文档缺知识空间/处理字段，授权仅用于该不完整探针；三条原样保留，不构造虚假发布版本。",
+      "provenance": "scripts/verification/gaps/knowledge_attachment_race.jsh:199-202"
+    },
+    {
+      "kind": "runtime-event",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-event",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "2423bead00ebf8421d48d329fa36f91896010709fae107195779f517af9882d0",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-interaction",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-interaction",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "0921b62a001f416112ac4a487d263d79101feca7fc65e0b6823977a699b66e02",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-message",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-message",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "b8815da2a689bf161a46a84fc88e297ebafc19c941a4793e4787330cea968f4e",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-notification",
+      "id": "142bf207-9b41-3b3b-bf98-39001d590d24",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "57bc6276306aec4429262d0b7fd51d565f44bc7408129880bfd2e9268bed3ee9",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-notification",
+      "id": "2d9b5772-1948-35f6-9911-51c0d48cd0b0",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "6cb0be8392b8a15d34bc710ccbb4bb49c4e7505f371fe73f05eeff2c87a5188a",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-notification",
+      "id": "4c852e38-72a5-35ae-9553-f76914d37158",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "e7e0cf25afff9a9fa0541d50543ffc923bc448ee044cd84032bb2a385c097f2e",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-notification",
+      "id": "80a8b40d-1073-361f-b099-5a579a697370",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "bd29de4239d209e62c0350710d119f229349c019000363472adb8111a33f4a5f",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-notification",
+      "id": "e14bd1f6-09dc-3aba-ba56-f0fa672d3f97",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "c8ad85420b59cd03e75fe96e9fa6ec747566ee42d65c0372cc114c4d4b89d1ff",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-notification",
+      "id": "e3b3c3b0-d070-37b8-91a5-569d661004c2",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "a748d33f5d89fe4213b6723fb916dd7c5b2c2386264eb961ac85d4434e2cc84a",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "accept-run-usage-policy-7841237c-553b-45d3-96ed-f952fac4bf29-calls-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "93ae033a6905c7fe85e5501e6c3b5f05b04aa15a183d585130cdec02c5602917",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "accept-run-usage-policy-7841237c-553b-45d3-96ed-f952fac4bf29-tokens-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "e2879780c4660c4875b337e6d4b94c56acebec2ef9b9de783ed8172720c03f18",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "accept-run-usage-policy-7841237c-553b-45d3-96ed-f952fac4bf29-unknown-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "d77006fac5270be2977dbabf9f823e97e1c81cc4dd47d1a90b29230333292d72",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "accept-run-usage-policy-a32ebcf1-5199-4c34-96ed-392b4d675478-calls-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "a9ecb74249f83fe6f6f3ca4a864725f0a9cd98c283d71f65c87e5a1f14a8fd1d",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "accept-run-usage-policy-a32ebcf1-5199-4c34-96ed-392b4d675478-tokens-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "31df9cb06f1f4d686d98b17a2e7eec64e892f1f6bf19bd63b2357fbc13b75134",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "accept-run-usage-policy-a32ebcf1-5199-4c34-96ed-392b4d675478-unknown-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "3648c5df71ee2453aab281a17d711568b6c83694ed6ea99eed48b64a3b609bfe",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "gap-governance-44393960-org-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "42d86b8f709a85fa1010a731442c4eed93161b1c6cfbca239d4a301762410ff0",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-quota",
+      "id": "gap-governance-b1a4b8bd-org-quota",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "c322531d32058e6383fcbd6385d25bbd980344ec3b782a337d5ac0023c0aac45",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-run",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-complete",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "d80f7262bdc4e21d35cbdda38c9c925a4457f1587a835f7021183e9f25d4c0fb",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-run",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-waiting",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "1bee8215ed6d654b045b40ab25c8ada457a8b1fab0c0a9ca56a3e38288a5e1b3",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-run",
+      "id": "gap-governance-44393960-run-admin",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "2776015073d08c0263a9d82002d03d6eb850a4228c2963870872f45215d10b63",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-run",
+      "id": "gap-governance-44393960-run-member",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "c81ebb9ca291978b0f0138e2b5f7415691da4380e546a4cc9607016e77efd273",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-run",
+      "id": "gap-governance-b1a4b8bd-run-admin",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "c6fa3e6f20b646ccc6ed62e6453a32a45bd0f8fac03dbe756bb107993cd50d61",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-run",
+      "id": "gap-governance-b1a4b8bd-run-member",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "ab37f30a096acbb6c93dcd1271d0a0a6b0972392b88c7f150217295aa547274c",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-session",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-active-session",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "0e5b44b808e16641632f6ec343470afce10ce5808a3633ff97e3d57eee9f10af",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-session",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-recent-session",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "962219eece1171a5c9cf9e237915877823792805e0147471b21d6d20bbe2f50c",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-session",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-session",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "cfcec007ffac7939f784cac528e260e6a48909183cb596e38b1e84838478368b",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "02c72ef9-3218-43e2-b77b-e4d4d479c995",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "106a25c755f648fbc783cc6907cc8c6a6a28e90696f9da7424d1c6219c7cd93a",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "23e9a7c0-2e88-47d9-a4ab-ba7c33f1427f",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "2f3da56c003257ad00a63a31d470a0135732ff13c692864bd54ea3c83762024e",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "2526b271-7b5d-4647-921f-618b3bc99288",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "4bd5fd0f89056ce2d826ac528d50bc0c901bbae93f64e711f99761df44a6dff7",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "255f46c2-1f55-4547-b970-9c407ef50b6c",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "e522b21410a33b28a0086aa9d30dcde573ff0be061f2b5808444239b992e2c2d",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "4261959c-5199-4975-9679-3d6139b27df6",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "8ba247c3a8b877c989bc32ffc05f6794586ccf971dbf61d4792f1f098019bbca",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "56994d1a-c033-4693-8f9b-ba96530eb147",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "be5e8cb528152990f814141d8c611ad1a22d799ac27526a0b5e993667133b9ac",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "65e97404-3b51-479d-96a2-180be91476f7",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "408d583399f8964bf008f5e89f93336d8c4007959a66662255be622ff0fe7a6c",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "98d1cdd1-773f-49de-8c1c-1431dc5d2081",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "553aac73335983727c33f049beaa38dd971f38e19c418ad1f8c3e1ddb4ef8636",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "a7bd7d3f-8330-4d34-b4c7-c38e76284743",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "866a99690f62d37f15e43c54946083b637bfa828df78a6a6e7c297d47f78ebe4",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-recent-usage",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "33726a12d21dec98a59b0838bde7bdcd4a684e24909c377a46f0f627497acf02",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-reserved",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "20a27181518c8c5362bc0ceb0ff4fac057a98c1afbe94f262633ed7010ddce54",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-settled",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "5f11bd74f93fbcd67bec076a2ad9608db4b25a6039b04578091604e5c3305e75",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "accept-retention-d9638fcb-dda4-4fa0-a79a-3f6d437cab50-unknown",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "5c56d6ff897a9e87c39f7754da2756947443b90172b7515a4c31bbaf3dcfcbdc",
+      "reason": "旧保留策略探针直接写入省略必需业务字段或父引用的合成实体；保留原表及备份，不伪造资源、文件或会话",
+      "provenance": "scripts/verification/retention/verify_retention.jsh:81-114"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "b022cbdb-3da2-4438-9f43-dcba304f71f0",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "d3f52728a6b894b1d4e30580056310296b4c35588473fbf130490a9208ac0fd2",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "cc821353-7ec3-426c-b565-8d9735af7643",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "c2dc7481914627a69597634cd49cf1c8dfe3ed3ca61a4460061319d48dc91ef8",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "d39a41d1-4364-4cf8-b944-942eee1b7d26",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "dcdf9d159eb5e711dd35e54fe9fab370eb9f470b04f628dd62b9ae075d833efa",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "d567ec1c-b58d-42bf-92fb-81a6db716af3",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "f0ab7fc907e049796551139ace06535a395439ca6fc4d8bd5aa099b6500e9d64",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "e6120480-2e61-4550-8eba-c7eec8e05fec",
+      "sourceVersion": 2,
+      "statusCd": "VALID",
+      "payloadSha256": "ccf14bc6fa59b9bbcafc7657e62c9dbf543d4c34ffdc3983929159369fa47973",
+      "reason": "旧配额探针使用未注册合成模型，故意绕过资源创建；保留调用、配额与告警原始证据",
+      "provenance": "scripts/verification/runtime/verify_usage_policies.jsh:33-85"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "gap-governance-44393960-call-admin",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "b0654bcaf1034121fa0f920e1616051238daca16c3741795e9f78217b586215b",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "gap-governance-44393960-call-member",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "b6ce6a3686268915ba08d4e7ad285d603c8327a39341dd334dd33cdddb7ab8d9",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "gap-governance-b1a4b8bd-call-admin",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "b0b9f5ff96df4205643aba80817fdc8b37966822bdc43818f593ec4e9a23ca0d",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    },
+    {
+      "kind": "runtime-usage",
+      "id": "gap-governance-b1a4b8bd-call-member",
+      "sourceVersion": 1,
+      "statusCd": "VALID",
+      "payloadSha256": "f526904c9ad4f6eb7d4c56fe42de13484f3e18124cf8620b66d426ab04db31ed",
+      "reason": "旧治理探针直接写入无实际资源或模型、部分无session的合成实体",
+      "provenance": "scripts/verification/gaps/governance-live.jsh:36-54"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+# 所有运行数据路径由本项目启动脚本注入，不读取旧平台目录。
+server:
+  port: 18081
+  # 默认监听全部网卡，允许同一内网通过本机IP访问；可显式覆盖监听地址。
+  address: 0.0.0.0
+spring:
+  config:
+    # 支持在项目根目录（IDEA）或server目录（启动脚本）启动。
+    import:
+      - optional:file:./config/application-common.yml
+      - optional:file:../config/application-common.yml
+      - optional:file:./config/credentials.local.yml
+      - optional:file:../config/credentials.local.yml

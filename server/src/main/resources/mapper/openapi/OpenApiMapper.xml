@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shenzhenenergy.newplatform.persistence.openapi.OpenApiMapper">
+  <sql id="ApiKeyColumns">id, principal_id AS principalId, name, owner_org_id AS ownerOrgId, description, secret_digest AS secretDigest, secret_prefix AS secretPrefix, enabled, expires_at AS expiresAt, revoked_at AS revokedAt, created_by AS createdBy, business_created_at AS businessCreatedAt, business_updated_at AS businessUpdatedAt, status_cd AS statusCd, row_version AS version, created_at AS createdAt, updated_at AS updatedAt</sql>
+    <select id="findApiKey" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiKeyRow">SELECT
+        <include refid="ApiKeyColumns"/>
+        FROM newplatform.open_api_key WHERE id=#{id}
+    </select>
+    <select id="listApiKeys" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiKeyRow">SELECT
+        <include refid="ApiKeyColumns"/>
+        FROM newplatform.open_api_key WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+  <!-- 状态优先级与原Java投影一致：吊销、停用、过期、可用；同一时点用于总数和页面。 -->
+  <sql id="ApiKeyStatus">CASE WHEN revoked_at IS NOT NULL THEN 'REVOKED' WHEN enabled IS NOT TRUE THEN 'DISABLED' WHEN expires_at IS NOT NULL AND expires_at&lt;=#{filter.at,jdbcType=TIMESTAMP} THEN 'EXPIRED' ELSE 'ACTIVE' END</sql>
+  <sql id="ApiKeyFilters">status_cd='VALID'
+    <if test="filter.q != null">AND STRPOS(LOWER(COALESCE(name,'') || ' ' || COALESCE(owner_org_id,'') || ' ' || COALESCE(secret_prefix,'')),LOWER(#{filter.q}))&gt;0</if>
+    <if test="filter.name != null">AND STRPOS(LOWER(COALESCE(name,'')),LOWER(#{filter.name}))&gt;0</if>
+    <if test="filter.status != null">AND (<include refid="ApiKeyStatus"/>)=#{filter.status}</if>
+  </sql>
+    <select id="queryApiKeys" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiKeyRow">SELECT
+        <include refid="ApiKeyColumns"/>
+        FROM newplatform.open_api_key WHERE
+        <include refid="ApiKeyFilters"/>
+        ORDER BY created_at,id
+    <if test="page != null">LIMIT #{page.pageSize} OFFSET #{page.offset}</if>
+  </select>
+    <select id="countApiKeys" resultType="long">SELECT COUNT(*) FROM newplatform.open_api_key WHERE
+        <include refid="ApiKeyFilters"/>
+    </select>
+    <insert id="insertApiKey">INSERT INTO newplatform.open_api_key
+        (id,principal_id,name,owner_org_id,description,secret_digest,secret_prefix,enabled,expires_at,revoked_at,created_by,business_created_at,business_updated_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.principalId,jdbcType=VARCHAR},#{row.name,jdbcType=VARCHAR},#{row.ownerOrgId,jdbcType=VARCHAR},#{row.description,jdbcType=VARCHAR},#{row.secretDigest,jdbcType=VARCHAR},#{row.secretPrefix,jdbcType=VARCHAR},#{row.enabled},#{row.expiresAt,jdbcType=TIMESTAMP},#{row.revokedAt,jdbcType=TIMESTAMP},#{row.createdBy,jdbcType=VARCHAR},#{row.businessCreatedAt,jdbcType=TIMESTAMP},#{row.businessUpdatedAt,jdbcType=TIMESTAMP},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateApiKey">UPDATE newplatform.open_api_key SET
+        principal_id=#{row.principalId,jdbcType=VARCHAR},name=#{row.name,jdbcType=VARCHAR},owner_org_id=#{row.ownerOrgId,jdbcType=VARCHAR},description=#{row.description,jdbcType=VARCHAR},secret_digest=#{row.secretDigest,jdbcType=VARCHAR},secret_prefix=#{row.secretPrefix,jdbcType=VARCHAR},enabled=#{row.enabled},expires_at=#{row.expiresAt,jdbcType=TIMESTAMP},revoked_at=#{row.revokedAt,jdbcType=TIMESTAMP},created_by=#{row.createdBy,jdbcType=VARCHAR},business_created_at=#{row.businessCreatedAt,jdbcType=TIMESTAMP},business_updated_at=#{row.businessUpdatedAt,jdbcType=TIMESTAMP},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteApiKey">UPDATE newplatform.open_api_key SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+  <sql id="ApiRequestColumns">id, api_key_id AS apiKeyId, request_id AS requestId, trace_id AS traceId, http_method AS httpMethod, request_path AS requestPath, http_status AS httpStatus, error_code AS errorCode, outcome, duration_ms AS durationMs, requested_at AS requestedAt, status_cd AS statusCd, row_version AS version, created_at AS createdAt, updated_at AS updatedAt</sql>
+    <select id="findApiRequest" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiRequestRow">SELECT
+        <include refid="ApiRequestColumns"/>
+        FROM newplatform.open_api_request WHERE id=#{id}
+    </select>
+    <select id="listApiRequests" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiRequestRow">SELECT
+        <include refid="ApiRequestColumns"/>
+        FROM newplatform.open_api_request WHERE status_cd='VALID' ORDER BY created_at,id
+    </select>
+    <insert id="insertApiRequest">INSERT INTO newplatform.open_api_request
+        (id,api_key_id,request_id,trace_id,http_method,request_path,http_status,error_code,outcome,duration_ms,requested_at,status_cd,row_version,created_at,updated_at)
+        VALUES
+        (#{row.id},#{row.apiKeyId,jdbcType=VARCHAR},#{row.requestId,jdbcType=VARCHAR},#{row.traceId,jdbcType=VARCHAR},#{row.httpMethod,jdbcType=VARCHAR},#{row.requestPath,jdbcType=VARCHAR},#{row.httpStatus},#{row.errorCode,jdbcType=VARCHAR},#{row.outcome,jdbcType=VARCHAR},#{row.durationMs},#{row.requestedAt,jdbcType=TIMESTAMP},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP})
+    </insert>
+    <update id="updateApiRequest">UPDATE newplatform.open_api_request SET
+        api_key_id=#{row.apiKeyId,jdbcType=VARCHAR},request_id=#{row.requestId,jdbcType=VARCHAR},trace_id=#{row.traceId,jdbcType=VARCHAR},http_method=#{row.httpMethod,jdbcType=VARCHAR},request_path=#{row.requestPath,jdbcType=VARCHAR},http_status=#{row.httpStatus},error_code=#{row.errorCode,jdbcType=VARCHAR},outcome=#{row.outcome,jdbcType=VARCHAR},duration_ms=#{row.durationMs},requested_at=#{row.requestedAt,jdbcType=TIMESTAMP},status_cd=#{row.statusCd},row_version=#{row.version},created_at=#{row.createdAt,jdbcType=TIMESTAMP},updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE id=#{row.id} AND row_version=#{expectedVersion}
+    </update>
+    <update id="deleteApiRequest">UPDATE newplatform.open_api_request SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=CURRENT_TIMESTAMP WHERE id=#{id} AND status_cd='VALID'
+    </update>
+    <select id="listApiKeyScopes" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiKeyScopeRow">SELECT
+        key_id AS keyId,scope_code AS scopeCode,ordinal,status_cd AS statusCd,row_version AS version,created_at AS
+        createdAt,updated_at AS updatedAt FROM newplatform.open_api_key_scope WHERE key_id=#{id} AND status_cd='VALID'
+        ORDER BY ordinal,scope_code
+    </select>
+    <update id="clearApiKeyScopes">UPDATE newplatform.open_api_key_scope SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=#{at,jdbcType=TIMESTAMP} WHERE key_id=#{id} AND
+        status_cd='VALID'
+    </update>
+    <update id="restoreApiKeyScope">UPDATE newplatform.open_api_key_scope SET
+        ordinal=#{row.ordinal},status_cd=#{row.statusCd},row_version=row_version+1,updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE key_id=#{row.keyId} AND scope_code=#{row.scopeCode}
+    </update>
+    <insert id="insertApiKeyScope">INSERT INTO newplatform.open_api_key_scope
+        (key_id,scope_code,ordinal,status_cd,row_version,created_at,updated_at) SELECT
+        #{row.keyId},#{row.scopeCode},#{row.ordinal},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE NOT EXISTS (SELECT 1 FROM newplatform.open_api_key_scope WHERE key_id=#{row.keyId} AND
+        scope_code=#{row.scopeCode})
+    </insert>
+    <select id="listApiKeyBundles" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiKeyBundleRow">
+        SELECT key_id AS keyId,bundle_id AS bundleId,ordinal,status_cd AS statusCd,row_version AS version,created_at AS
+        createdAt,updated_at AS updatedAt FROM newplatform.open_api_key_bundle WHERE key_id=#{id} AND status_cd='VALID'
+        ORDER BY ordinal,bundle_id
+    </select>
+    <update id="clearApiKeyBundles">UPDATE newplatform.open_api_key_bundle SET
+        status_cd='DELETED',row_version=row_version+1,updated_at=#{at,jdbcType=TIMESTAMP} WHERE key_id=#{id} AND
+        status_cd='VALID'
+    </update>
+    <update id="restoreApiKeyBundle">UPDATE newplatform.open_api_key_bundle SET
+        ordinal=#{row.ordinal},status_cd=#{row.statusCd},row_version=row_version+1,updated_at=#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE key_id=#{row.keyId} AND bundle_id=#{row.bundleId}
+    </update>
+    <insert id="insertApiKeyBundle">INSERT INTO newplatform.open_api_key_bundle
+        (key_id,bundle_id,ordinal,status_cd,row_version,created_at,updated_at) SELECT
+        #{row.keyId},#{row.bundleId},#{row.ordinal},#{row.statusCd},#{row.version},#{row.createdAt,jdbcType=TIMESTAMP},#{row.updatedAt,jdbcType=TIMESTAMP}
+        WHERE NOT EXISTS (SELECT 1 FROM newplatform.open_api_key_bundle WHERE key_id=#{row.keyId} AND
+        bundle_id=#{row.bundleId})
+    </insert>
+    <select id="apiKeysByBundle" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiKeyRow">SELECT
+        k.*,k.row_version AS version FROM newplatform.open_api_key k WHERE k.status_cd='VALID' AND k.revoked_at IS NULL
+        AND EXISTS (SELECT 1 FROM newplatform.open_api_key_bundle b WHERE b.key_id=k.id AND b.bundle_id=#{bundleId} AND
+        b.status_cd='VALID') ORDER BY k.created_at,k.id
+    </select>
+  <sql id="RequestFilters">r.status_cd='VALID'
+    <if test="filter.from != null">AND r.requested_at&gt;=#{filter.from,jdbcType=TIMESTAMP}</if>
+    <if test="filter.to != null">AND r.requested_at&lt;#{filter.to,jdbcType=TIMESTAMP}</if>
+    <if test="filter.keyId != null">AND r.api_key_id=#{filter.keyId}</if>
+    <if test="filter.path != null">AND r.request_path=#{filter.path}</if>
+    <if test="filter.method != null">AND r.http_method=#{filter.method}</if>
+    <if test="filter.requestId != null">AND r.request_id=#{filter.requestId}</if>
+    <if test="filter.httpStatus != null">AND r.http_status=#{filter.httpStatus}</if>
+    <if test="filter.outcome != null">AND r.outcome=#{filter.outcome}</if>
+      <if test="filter.model != null">AND EXISTS (SELECT 1 FROM newplatform.meter_model_call mf WHERE
+          mf.api_key_id=r.api_key_id AND mf.request_id=r.request_id AND mf.status_cd='VALID' AND
+          (mf.model_resource_id=#{filter.model} OR mf.model_name=#{filter.model} OR mf.provider_model=#{filter.model}))
+      </if>
+    <!-- 搜索覆盖明细可见元数据；多模型关系用EXISTS，分页和请求计数都不重复。 -->
+    <if test="filter.q != null">AND (
+      STRPOS(LOWER(COALESCE(r.api_key_id,'') || ' ' || COALESCE(r.http_method,'') || ' ' || COALESCE(r.request_path,'') || ' ' || COALESCE(r.outcome,'') || ' ' || COALESCE(r.error_code,'') || ' ' || COALESCE(r.request_id,'') || ' ' || COALESCE(r.trace_id,'') || ' ' || CAST(r.http_status AS TEXT)),LOWER(#{filter.q}))&gt;0
+        OR EXISTS (SELECT 1 FROM newplatform.open_api_key k WHERE k.id=r.api_key_id AND k.status_cd='VALID' AND
+        STRPOS(LOWER(COALESCE(k.name,'')),LOWER(#{filter.q}))&gt;0)
+        OR EXISTS (SELECT 1 FROM newplatform.meter_model_call mq WHERE mq.api_key_id=r.api_key_id AND
+        mq.request_id=r.request_id AND mq.status_cd='VALID' AND STRPOS(LOWER(COALESCE(mq.model_resource_id,'') || ' ' ||
+        COALESCE(mq.model_name,'') || ' ' || COALESCE(mq.provider_model,'')),LOWER(#{filter.q}))&gt;0)
+    )</if>
+  </sql>
+    <sql id="CallsMatchingRequests">c.status_cd='VALID' AND EXISTS (SELECT 1 FROM newplatform.open_api_request r WHERE
+        r.api_key_id=c.api_key_id AND r.request_id=c.request_id AND<include refid="RequestFilters"/>)
+    </sql>
+  <!-- 只从调用主表聚合；不会因多个组织、配额或请求关联重复SUM。 -->
+  <sql id="UsageTotals">COUNT(*) AS calls,
+    COALESCE(SUM(CASE WHEN c.accounting_status='SETTLED' THEN 1 ELSE 0 END),0) AS settledCalls,
+    COALESCE(SUM(CASE WHEN c.accounting_status='UNKNOWN' THEN 1 ELSE 0 END),0) AS unknownCalls,
+    COALESCE(SUM(CASE WHEN c.accounting_status='RESERVED' THEN 1 ELSE 0 END),0) AS reservedCalls,
+    COALESCE(SUM(CASE WHEN c.accounting_status='SETTLED' THEN c.input_tokens ELSE NULL END),0) AS inputTokens,
+    COALESCE(SUM(CASE WHEN c.accounting_status='SETTLED' THEN c.output_tokens ELSE NULL END),0) AS outputTokens,
+    COALESCE(SUM(CASE WHEN c.accounting_status='SETTLED' THEN c.total_tokens ELSE NULL END),0) AS totalTokens,
+    COUNT(*)=COALESCE(SUM(CASE WHEN c.accounting_status='SETTLED' AND c.input_tokens IS NOT NULL AND c.output_tokens IS NOT NULL AND c.total_tokens IS NOT NULL THEN 1 ELSE 0 END),0) AS tokenTotalsKnown</sql>
+    <select id="queryRequests" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiRequestRow">SELECT
+        r.*,r.row_version AS version FROM newplatform.open_api_request r WHERE
+        <include refid="RequestFilters"/>
+        ORDER BY r.requested_at DESC,r.id
+    </select>
+    <select id="queryRequestsPage" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiRequestRow">SELECT
+        r.*,r.row_version AS version FROM newplatform.open_api_request r WHERE
+        <include refid="RequestFilters"/>
+        ORDER BY r.requested_at DESC,r.id LIMIT #{page.pageSize} OFFSET #{page.offset}
+    </select>
+    <select id="requestSummary" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiRequestSummary">SELECT
+        COUNT(*) AS requests,COALESCE(SUM(CASE WHEN r.outcome='SUCCESS' THEN 1 ELSE 0 END),0) AS
+        succeeded,COALESCE(SUM(CASE WHEN r.outcome='FAILED' THEN 1 ELSE 0 END),0) AS failed,COALESCE(SUM(CASE WHEN
+        r.outcome='DENIED' THEN 1 ELSE 0 END),0) AS denied FROM newplatform.open_api_request r WHERE
+        <include refid="RequestFilters"/>
+    </select>
+    <select id="usageSummary" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiUsageSummary">SELECT
+        <include refid="UsageTotals"/>
+        FROM newplatform.meter_model_call c WHERE
+        <include refid="CallsMatchingRequests"/>
+    </select>
+    <select id="modelSummary" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiModelSummary">SELECT
+        c.model_resource_id AS modelId,MIN(c.model_name) AS modelName,MIN(c.provider_model) AS model,c.model_version AS
+        modelVersion,
+        <include refid="UsageTotals"/>
+        FROM newplatform.meter_model_call c WHERE
+        <include refid="CallsMatchingRequests"/>
+        GROUP BY c.model_resource_id,c.model_version ORDER BY c.model_resource_id,c.model_version
+    </select>
+    <select id="requestUsage" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiUsageRow">SELECT
+        c.id,c.call_id,COALESCE(c.run_id,c.execution_ref) AS runId,c.api_key_id,c.request_id,c.model_resource_id AS
+        modelId,c.model_name,c.provider_model AS model,c.model_version,c.capability,c.accounting_status AS
+        status,c.outcome,c.started_at,c.finished_at,c.error_code,c.input_tokens,c.output_tokens,c.total_tokens FROM
+        newplatform.meter_model_call c WHERE c.api_key_id=#{keyId} AND c.request_id=#{requestId} AND c.status_cd='VALID'
+        ORDER BY c.started_at,c.id
+    </select>
+    <select id="requestRuns" resultType="com.shenzhenenergy.newplatform.persistence.openapi.ApiRunRow">SELECT
+        id,entry_resource_id AS resourceId,run_status AS
+        status,accepted_at,started_at,finished_at,error_code,api_key_id,request_id FROM newplatform.runtime_run WHERE
+        api_key_id=#{keyId} AND request_id=#{requestId} AND status_cd='VALID' ORDER BY accepted_at,id
+    </select>
+</mapper>

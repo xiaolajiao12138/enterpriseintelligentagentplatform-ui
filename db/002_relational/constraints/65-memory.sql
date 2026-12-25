@@ -1,0 +1,24 @@
+-- 个人记忆关系和补偿队列索引；遗忘后的源ID及真实向量清理位置继续保留。
+ALTER TABLE personal_memory ADD CONSTRAINT personal_memory_owner_fk FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE personal_memory ADD CONSTRAINT personal_memory_model_fk FOREIGN KEY(embedding_model_id) REFERENCES asset_resource(id);
+ALTER TABLE personal_memory ADD CONSTRAINT personal_memory_revision_fk FOREIGN KEY(embedding_model_id,embedding_revision_id) REFERENCES asset_revision(resource_id,id);
+ALTER TABLE memory_tag ADD CONSTRAINT memory_tag_memory_fk FOREIGN KEY(memory_id) REFERENCES personal_memory(id);
+ALTER TABLE memory_audit ADD CONSTRAINT memory_audit_memory_fk FOREIGN KEY(memory_id) REFERENCES personal_memory(id);
+ALTER TABLE memory_audit ADD CONSTRAINT memory_audit_owner_fk FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE memory_audit ADD CONSTRAINT memory_audit_source_ck CHECK(memory_id IS NULL OR memory_id=source_memory_id);
+ALTER TABLE memory_vector_job ADD CONSTRAINT memory_vector_job_memory_fk FOREIGN KEY(memory_id) REFERENCES personal_memory(id);
+ALTER TABLE memory_vector_job ADD CONSTRAINT memory_vector_job_owner_fk FOREIGN KEY(owner_principal_id) REFERENCES iam_principal(id);
+ALTER TABLE memory_vector_job ADD CONSTRAINT memory_vector_job_model_fk FOREIGN KEY(embedding_model_id) REFERENCES asset_resource(id);
+ALTER TABLE memory_vector_job ADD CONSTRAINT memory_vector_job_revision_fk FOREIGN KEY(embedding_model_id,embedding_revision_id) REFERENCES asset_revision(resource_id,id);
+ALTER TABLE memory_vector_job ADD CONSTRAINT memory_vector_job_source_ck CHECK(memory_id IS NULL OR memory_id=source_memory_id);
+CREATE INDEX personal_memory_owner_idx ON personal_memory(owner_principal_id,status_cd,memory_status,index_status,created_at,id);
+CREATE INDEX personal_memory_model_idx ON personal_memory(embedding_model_id,embedding_revision_id);
+CREATE INDEX personal_memory_content_time_idx ON personal_memory(owner_principal_id,content_updated_at,id);
+CREATE INDEX memory_vector_job_due_idx ON memory_vector_job(job_status,next_attempt_at,created_at,id) WHERE status_cd='VALID';
+CREATE INDEX memory_vector_job_owner_idx ON memory_vector_job(owner_principal_id,status_cd,created_at,id);
+CREATE INDEX memory_vector_job_memory_idx ON memory_vector_job(source_memory_id,status_cd,job_status);
+CREATE INDEX memory_vector_job_memory_fk_idx ON memory_vector_job(memory_id);
+CREATE INDEX memory_vector_job_model_idx ON memory_vector_job(embedding_model_id,embedding_revision_id);
+CREATE INDEX memory_audit_memory_idx ON memory_audit(source_memory_id,status_cd,occurred_at,id);
+CREATE INDEX memory_audit_memory_fk_idx ON memory_audit(memory_id);
+CREATE INDEX memory_audit_owner_idx ON memory_audit(owner_principal_id,occurred_at,id);
