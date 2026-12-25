@@ -10,6 +10,38 @@
 - 用独立 PostgreSQL 与回环服务复跑 Python 全量用例 152 项、Windows 优雅停机 9 项和 Java/Python 同样本对照 7 组，均通过。真实结构文字层、纯图像与 16 页 PDF 通过模拟 Docling 索引及故障恢复，切回 Java 后文件与索引可读。
 - 附加回环验证发现 Docling 当前按响应进度检查超时，配置 1 秒，分段延迟的请求在约 1.25 秒返回预期错误。此路径尚无严格的整次请求时间上限。真实非生产外部依赖和目标 Windows 服务管理器仍待验收。参见 [Python 后端迁移清单](../server-python/MIGRATION.md)。
 
+### 补齐外部注入同步真实网络 `httpx.Client` 硬超时并消除超时测试全局线程计数竞态
+
+- **变更原因与影响模块**：复验发现显式注入真实网络同步 `httpx.Client` 时，`server-python/service/docling_parser.py` `_request_json_sync` 仍仅受单次 socket 读写超时与 `iter_bytes()` 后置检查约束，在 `timeout_seconds=1`、`0.62s` 响应头 + `0.62s` 正文场景下耗至 `1.250s` 才中断；同时 `server-python/tests/test_docling_pdf_timeouts.py`（及独立回归套件 `test_09`）依赖全局 `threading.active_count() == threads_before`，在全套单测连续运行时易受前序测试 daemon/handler 线程延迟退出干扰报 `2 != 3`。本次改动涉及 `server-python/service/docling_parser.py`、`server-python/tests/test_docling_pdf_timeouts.py` 与 `server-python/tests/test_docling_hard_timeout_regression.py`。
+- **核心改动**：
+  - 在 `DoclingParser._request_json_sync` 中为非 `MockTransport` 的同步 `httpx.Client` 引入单一 `self._clock()` 截止时间双重控制：通过 `httpcore` `extensions={"trace": _trace}` 在建连/TLS 完成与各 `.started` 阶段登记当前活动 `network_stream`（含经 `transport._pool._requests` 解析复用的 keep-alive 连接）并按剩余预算动态收紧 `request.extensions["timeout"]`（跳过 `response_closed.started` 避免干扰清理）；同时以 `docling-sync-deadline` watchdog 定时器在到期时加锁执行 `shutdown(SHUT_RDWR)` + `close()` 主动断开底层流，立即唤醒阻塞在 `recv()`/`send()`/`start_tls()` 的同步调用。
+  - 在退出 `with client.stream(...)` 归还 keep-alive 连接池前封锁定时器（并二次校验 `timed_out`），杜绝误关已归还连接，确保超时后复用**同一个同步 `httpx.Client`** 立即可正常发请求；`finally` 中 `cancel()` + `join()` 回收定时线程（零僵尸线程）；`MockTransport` 保持零额外线程开销且兼容自定义假时钟；完整保留 `DOCLING_UNAVAILABLE`/`NOT_SUBMITTED`、`DOCLING_SUBMISSION_UNKNOWN`/`UNKNOWN` 与 `DOCLING_TIMEOUT` 保留 `taskId` 续查契约。
+  - 将 `test_docling_pdf_timeouts.py` 与 `test_docling_hard_timeout_regression.py` 中的线程泄漏断言统一改造为 `set(threading.enumerate())` 线程身份差集 + `docling-*` 线程名硬断言 + 显式 `join()` 本测试服务端线程，彻底消除无关测试线程退出竞态；分别在两套测试中补充注入真实同步 `httpx.Client` 的跨头体 1s 硬超时、keep-alive 复用、分段慢流、短剩余全局预算、TLS 建连超时、服务端断连/EOF 观测及超时后复用同一客户端回归用例（共 13 + 15 = 28 用例）。
+- **兼容与迁移影响**：无新增配置项、DDL 或接口协议变更，完全向后兼容 `DoclingParser` / `parse_knowledge_document` 调用方式与 Java 21 基线 JAR 数据格式；未改动 Vue 前端、部署脚本或 `.cache/` 复验脚本。
+- **验证命令与实际结果（环境：`.cache/python-backend-venv/Scripts/python.exe`、`httpx 0.29.0`、`httpcore 1.0.9`，均为本地回环与临时 PostgreSQL 实测，不含真实非生产外部联调）**：
+  - `.cache/python-backend-venv/Scripts/python.exe -m compileall -q server-python`：**EXIT 0（PASS，`0.324s`）**。
+  - `.cache/python-backend-venv/Scripts/python.exe .cache/codex-docling-deadline.py`（修复前 `elapsed=1.250s` FAIL -> 修复后 4 次复跑）：`elapsed=1.000s / 1.016s / 1.016s / 1.016s`，均报 `DOCLING_SUBMISSION_UNKNOWN` 且 `PASS subsequent request`。
+  - 连续 3 轮 `$env:PYTHONPATH='server-python'; .cache/python-backend-venv/Scripts/python.exe -W default -m unittest tests.test_docling_pdf_timeouts tests.test_docling_hard_timeout_regression -v`：**3/3 轮 28/28 OK**（`46.846s` / `47.316s` / `47.399s`，零失败、零 Warning）。
+  - 全套单测 `$env:PYTHONPATH='server-python'; .cache/python-backend-venv/Scripts/python.exe -W default -m unittest discover -s tests -p "test_*.py" -v`：**172/172 OK**（`280.890s`，退出码 `0`），`test_sync_parse_inside_running_event_loop_enforces_hard_timeout_cleanly` 在全套上下文 100% 通过（`submitMs=1016`）。
+  - `$env:PYTHONPATH='server-python'; .cache/python-backend-venv/Scripts/python.exe -W default -m unittest tests.test_rag_graph_memory -v`：**13/13 OK**（`0.488s`）。
+  - `.cache/python-backend-venv/Scripts/python.exe scripts/verification/verify_nonprod_and_pdf_pipeline.py --mode local`：**EXIT 0（wall `64.767s`，全项 PASSED）**：3 类真实结构 PDF（文字层 E2E `1880ms`、扫描件 E2E `1716ms`、16 页大 PDF E2E `2639ms`）、4 项故障注入续查恢复及 Java 21 回滚兼容校验全项通过。
+- **关联文档与未验证项**：同步更新 [迁移清单](../server-python/MIGRATION.md)（2026-12-25 第四批）；未验证项：真实非生产 Docling 集群及外部 HTTPS 证书链下的同步/异步超时端到端联调（需授权非生产配置后执行 `--mode nonprod`）。
+
+### 修复 Docling 整次 HTTP 请求硬超时缺陷（基于 `httpx.AsyncClient` + `asyncio.wait_for` 单一截止时间取消）
+
+- **变更原因与影响模块**：复现确认 `server-python/service/docling_parser.py` 旧同步 `httpx.Client.stream(..., timeout=httpx.Timeout(T))` 仅约束单次 socket 读写空闲，当 `request_timeout_seconds=1.0` 且上游 `0.62s` 发响应头、再等 `0.62s` 发正文时，旧实现在 `1.25s`（`submitMs=1250ms`）收到正文后才在应用层中断；若发头后再等 `2.0s`，旧实现因读空闲重置拖至 `1.656s` 才超时。本次修复涉及 `server-python/service/docling_parser.py`、`server-python/tests/test_docling_pdf_timeouts.py` 及独立回环回归测试 `server-python/tests/test_docling_hard_timeout_regression.py`。
+- **核心改动**：
+  - 在 `DoclingParser` 中通过 `_compute_effective_timeout` 为整次 HTTP 请求建立单一 `time.monotonic()` 截止时间，取 `min(request_timeout_seconds, global_deadline - now)` 并覆盖 `submit`、`poll`、`result` 全三阶段。
+  - 默认真实网络路径（及外部 `httpx.AsyncClient`）切换为 `httpx.AsyncClient` + `asyncio.wait_for(..., timeout=effective_timeout)`，全阶段覆盖建连、上传请求体、等待响应头、分段慢流正文与读空闲；到期立即取消协程并由 `async with client.stream(...)` 关闭底层连接，不使用易泄露阻塞线程的 `ThreadPoolExecutor`。
+  - 基于 `httpcore` `extensions={"trace": _trace}` 区分建连阶段超时（`DOCLING_UNAVAILABLE` / `NOT_SUBMITTED`）与发请求后超时（`DOCLING_SUBMISSION_UNKNOWN` / `UNKNOWN`），严格保留既有错误码、防盲目重发、`DOCLING_TIMEOUT` 保留 `taskId` 续查、503 重试、响应容量上限、独立权限复核与 6 段分段计时契约。
+  - 兼容无事件循环与已有运行中事件循环两种同步调用上下文（无事件循环复用 `parse()` 级 `asyncio.Runner` + `AsyncClient`；已有事件循环用短生命周期独立事件循环线程运行 `asyncio.Runner` 并在完成/取消后立即 `join()` 回收，零线程泄露与零 `GeneratorExit`/`ResourceWarning`），同时保留对外部注入同步 `httpx.Client`（如 `MockTransport` 单测）的兼容。
+- **兼容与迁移影响**：无新增配置项、DDL 或接口协议变更，完全向后兼容 `DoclingParser` / `parse_knowledge_document` 签名与 Java 21 基线 JAR 数据格式；不涉及原 Vue 前端或生产部署配置改动。
+- **验证命令与实际结果（本地回环与临时 PostgreSQL 实测，不含真实非生产外部联调）**：
+  - `.cache/python-backend-venv/Scripts/python.exe -m compileall -q server-python`：**EXIT 0（PASS）**。
+  - `$env:PYTHONPATH='server-python'; .cache/python-backend-venv/Scripts/python.exe -W default -m unittest tests.test_docling_hard_timeout_regression tests.test_docling_pdf_timeouts tests.test_rag_graph_memory -v`：**35/35 PASS**（28.317s，零 `ResourceWarning`/`RuntimeWarning`）：Codex 1s（`0.62s` 头 + `0.62s` 体）submit `1015ms`、poll `1030ms`、result `~1031ms`；分段慢流 `1015ms`；短剩余全局预算（`0.5s`）按剩余预算切断（全真实时钟 3.0s 预算下 `fetchMs=437ms, total=3014ms`）；建连/响应头/读空闲与 16MB 上传阻塞均准时取消；连续 5 次超时 5/5 服务端及时 EOF、零 `docling` 线程残留。
+  - `.cache/python-backend-venv/Scripts/python.exe scripts/verification/verify_nonprod_and_pdf_pipeline.py --mode local`：**EXIT 0（全项 PASSED）**：3 类真实结构 PDF（文字层 E2E `2300ms`、扫描件 E2E `2014ms`、16 页大 PDF E2E `2939ms`）6 段耗时、4 类故障注入恢复与 Java 21 基线 JAR 回滚读取全部通过。
+- **关联文档与未验证项**：同步更新 [迁移清单](../server-python/MIGRATION.md)（2026-12-25 第三批）；未验证项：真实非生产 Docling 服务集群及 HTTPS 外部网络环境实测超时联调（需授权非生产配置后执行 `--mode nonprod`）。
+
 ### 补齐 Python 后端四项生产差距：MIMS 游标窗口隔离、S3/MinIO 与金属图纸视觉索引、Docling PDF 超时与分段耗时、Windows 优雅停机退出码 `0`
 
 - **变更原因与影响模块**：围绕 Java 21 正式切换准入的剩余差距，在不修改原 Vue 前端、不触碰默认端口与生产配置的前提下，并行补齐附件采集游标安全、S3/MinIO 对象存储与 MIMS 视觉索引、Docling PDF 超时判定与观测、以及 Windows 受控停机退出码 4 个领域。涉及 `server-python/service/`（`mims_cursor.py`、`file_storage.py`、`metal_drawing.py`、`attachment_sources.py`、`attachment_migration.py`、`docling_parser.py`、`deployment_config.py`、`knowledge_documents.py`、`personal_files_and_memory.py`、`knowledge_runtime.py`、`local_knowledge_index.py`、`knowledge_worker.py`、`knowledge_jobs.py`、`uvicorn_runner.py`、`text_chat_recovery.py`）、`server-python/controller/local_session.py`、`server-python/main.py`、`server-python/start.ps1` 及验证脚本 `scripts/verification/verify_nonprod_and_pdf_pipeline.py`、`scripts/verification/verify_uvicorn_graceful_shutdown.py`。

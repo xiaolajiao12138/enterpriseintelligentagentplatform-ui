@@ -536,3 +536,70 @@ Windows 下修正 `verify_identity_sql.py` 临时目录 ACL 及 `pg_ctl` 启动�
 1. **7 大外部系统真实非生产联调**（UserHub、SSO、GIMS、MIMS、模型网关、向量集群、Docling 含真实扫描件/大 PDF）：具备已授权非生产脱敏配置后，执行 `verify_nonprod_and_pdf_pipeline.py --mode nonprod --config <已授权非生产配置>`。
 2. **真实 MinIO/S3 与真实视觉大模型网关**：验证生产级对象存储桶策略、真实金属监督 CAD/扫描图纸分块识读质量（如生产 MIMS 含大量纯矢量 PDF，建议在目标环境评估补充 `pypdfium2` 或外接统一渲染服务）。
 3. **目标 Windows 服务管理器宿主（SCM / NSSM / WinSW）**：在真实 Windows 服务注册环境下执行服务停止/重启实操演练，核对退出码 `0` 与异常故障自动拉起行为。
+
+### 2026-12-25（第三批）Docling 整次 HTTP 请求硬超时缺陷彻底修复与独立回环回归
+
+承接第二批任务 C，复现并彻底修复旧同步 `httpx.Client` 在“单段耗时未超限但跨阶段总耗时超限”场景下无法准时切断请求的硬超时缺陷（不覆盖第二批历史记录）。
+
+- **缺陷复现与代码根因**：
+  - 旧实现 `server-python/service/docling_parser.py` `_request_json` 使用同步 `httpx.Client.stream(..., timeout=httpx.Timeout(T))`，该参数仅作用于单次 socket 读写空闲而非整次请求总超时；应用层 `self._clock() > req_deadline` 仅在 `iter_bytes()` 收到 chunk 后才被执行。
+  - 修复前本地回环实测（`request_timeout_seconds=1.0`）：
+    - `0.62s` 发响应头 + `0.62s` 发正文：旧实现 `submitMs=1250ms`（外层耗时 `1.594s`）才在收到正文 chunk 后中断；
+    - `0.62s` 发响应头 + `2.0s` 发正文：旧实现 `submitMs=1656ms`（外层耗时 `1.922s`），因发头后读空闲超时重新按 `1.0s` 计时。
+- **核心改动**：
+  - `server-python/service/docling_parser.py`：
+    - `_compute_effective_timeout` 为整次请求建立单一 `self._clock()`（默认 `time.monotonic`）截止时间，受 `min(request_timeout_seconds, global_deadline - now)` 约束，覆盖 `submit`、`poll`、`result` 全部三阶段。
+    - 默认真实网络路径与外部注入 `httpx.AsyncClient` 切换为 `httpx.AsyncClient` + `asyncio.wait_for(..., timeout=effective_timeout)`，全阶段覆盖**建连 + 上传请求体 + 等待响应头 + 分段慢流正文 + 读空闲**；到期主动取消协程并由 `async with client.stream(...)` 立即关闭底层连接，严禁以易泄露阻塞工作线程的 `ThreadPoolExecutor` 硬扛超时。
+    - 通过 `httpcore` `extensions={"trace": _trace}` 精准区分建连阶段超时（`DOCLING_UNAVAILABLE` / `NOT_SUBMITTED`）与发送后超时（`DOCLING_SUBMISSION_UNKNOWN` / `UNKNOWN`），完整保留既有防盲目重发、`DOCLING_TIMEOUT` 保留 `taskId` 续查、503 重试、响应容量上限、独立权限复核与 6 段分段计时契约。
+    - 兼容同步调用上下文：无运行事件循环时复用 `parse()` 级 `asyncio.Runner` + `AsyncClient`；已有运行事件循环时通过短生命周期独立事件循环线程运行 `asyncio.Runner` 并在完成或超时取消后立即 `join()` 回收（零线程泄露、零 `GeneratorExit`/`ResourceWarning`）；同时保留对外部注入同步 `httpx.Client`（如 `MockTransport` 单测）的兼容。明文 `http://`（禁重定向）跳过无关 SSL 根证书加载，`https://` 复用标准校验 `SSLContext`。
+  - `server-python/tests/test_docling_pdf_timeouts.py`：新增 `0.62s+0.62s` 跨头/体硬超时、16MB 上传阻塞零线程泄露、已有事件循环内同步调用零告警及 poll/result 全局预算收敛与续查 4 项专项回归用例，并收紧慢流超时上限断言。
+  - `server-python/tests/test_docling_hard_timeout_regression.py`（独立回归验收套件，10 项用例）：全面覆盖 Codex 1s submit/poll/result、正常全链路、分段慢流、短剩余全局预算、全真实时钟预算收敛、建连/响应头/读空闲超时、连续 5 次超时服务端 EOF 与零线程/资源泄漏、同 `parse()` 连接池隔离。
+- **修复后实测对比与全量复跑结果（均为本地回环与临时 PostgreSQL 实测，不含真实非生产外部联调）**：
+  - `.cache/python-backend-venv/Scripts/python.exe -m compileall -q server-python` -> **EXIT 0（PASS）**
+  - `$env:PYTHONPATH='server-python'; .cache/python-backend-venv/Scripts/python.exe -W default -m unittest tests.test_docling_hard_timeout_regression tests.test_docling_pdf_timeouts tests.test_rag_graph_memory -v` -> **35/35 PASS**（28.317s，零 `ResourceWarning`/`RuntimeWarning`）
+  - 独立回环回归实测表（`test_docling_hard_timeout_regression.py`，10/10 PASS）：
+
+    | 场景 | 配置 / 注入延迟 | 实测耗时 | 错误码 / 状态 / 断言 |
+    | --- | --- | --- | --- |
+    | Codex 1s submit | `request_timeout=1.0`, 0.62s 头 + 0.62s 体 | `submitMs=1015ms`（旧实现 `1250ms`） | `502 DOCLING_SUBMISSION_UNKNOWN` / `UNKNOWN`，禁盲目重发 `409` |
+    | Codex 1s poll | `request_timeout=1.0`, 0.62s 头 + 0.62s 体 | 单次 poll `1030ms`，总预算 `2000ms` | `504 DOCLING_TIMEOUT` 保留 `taskId`，续查成功（POST=0） |
+    | Codex 1s result | `request_timeout=1.0`, 0.62s 头 + 0.62s 体 | 单次 result `~1031ms`，总预算 `2000ms` | `504 DOCLING_TIMEOUT` / `success` 保留 `taskId`，续查成功（POST=1） |
+    | 正常全链路 | 合成 2 页 PDF, submit->poll(2)->result | 全链路走通，6 段耗时齐全 | 解析出标题与 2 页正文，`X-Api-Key` 未泄露 |
+    | 分段慢流正文 | `request_timeout=1.0`, 每 0.25s 发 8B | `submitMs=1015ms` | `502 DOCLING_SUBMISSION_UNKNOWN` / `UNKNOWN` |
+    | 短剩余全局预算 | `request_timeout=5.0`, 全局剩余 `0.5s` | `0.42~0.68s` 截断 | `504 DOCLING_TIMEOUT` 保留 `taskId` |
+    | 全真实时钟预算收敛 | 总预算 `3.0s` (submit 1265ms + poll 1313ms) | `fetchMs=437ms`, `total=3014ms` | `504 DOCLING_TIMEOUT`，按剩余预算截断 |
+    | 建连/响应头/读空闲 | 建连 `1.0s` & `0.5s` 预算 / 响应头 / 读空闲 | 建连 `1015ms`(& `~0.5s`), 响应头 `1016ms`, 读空闲 `1000ms` | 建连 `DOCLING_UNAVAILABLE`/`NOT_SUBMITTED`；后两项 `DOCLING_SUBMISSION_UNKNOWN` + 服务端及时 EOF |
+    | 连续 5 次超时无泄漏 | 3 次主线程同步 + 2 次事件循环内同步 | 均 `1000~1016ms` | 5/5 服务端及时 EOF，零 `docling` 线程残留，`active_count` 不涨，零告警/未捕获异常 |
+    | 同 parse 连接池隔离 | 首次 poll 跨头体硬超时 -> 第 2 次正常 | 首次 `1062ms` 取消，后续正常恢复 | 无半闭连接污染，`queryFailures=1` |
+
+  - `.cache/python-backend-venv/Scripts/python.exe scripts/verification/verify_nonprod_and_pdf_pipeline.py --mode local` -> **EXIT 0（全项 PASSED）**：
+    - 真实文字层 PDF（2 页/2 切片）：submit 94 / poll 406 / fetch 32 / embed 78 / vecWr 937 / dbCmt 32 / E2E 2300 ms
+    - 纯图片扫描件 PDF（2 页/2 切片）：submit 47 / poll 344 / fetch 47 / embed 16 / vecWr 828 / dbCmt 0 / E2E 2014 ms
+    - 多页大 PDF（16 页/120 切片）：submit 93 / poll 329 / fetch 31 / embed 233 / vecWr 1658 / dbCmt 78 / E2E 2939 ms
+    - 4 类故障注入恢复 + Java 21 基线 JAR 回滚读取（3 样本、Session Cookie、审计完整性 200）：全项 PASSED。
+- **未验证项**：真实非生产 Docling 服务集群（含真实大文件网络传输与 HTTPS 证书链）端到端超时联调仍待具备授权非生产环境后执行 `verify_nonprod_and_pdf_pipeline.py --mode nonprod --config <已授权非生产配置>`。
+
+### 2026-12-25（第四批）补齐外部注入同步真实网络 `httpx.Client` 硬超时与消除测试全局线程计数竞态
+
+承接第三批记录，补齐外部注入真实网络同步 `httpx.Client` 路径的整次硬超时强制断开能力，并消除超时测试套件在全套执行中依赖全局 `threading.active_count()` 引起的线程竞态（不覆盖第三批历史结论）。
+
+- **问题复现与根因**：
+  - **同步 `httpx.Client` 硬超时缺口**：第三批默认无外部客户端路径已切换 `httpx.AsyncClient` + `asyncio.wait_for`，但当调用方显式注入真实网络同步 `httpx.Client` 时，`_request_json_sync` 仍仅依赖单次 socket 读写超时与应用层 `iter_bytes()` 后置检查；复现脚本 `.cache/codex-docling-deadline.py`（配置 `timeout_seconds=1`，服务端 `0.62s` 发响应头 + `0.62s` 发正文）在修复前耗至 `1.250s` 才触发 `DOCLING_SUBMISSION_UNKNOWN` 并导致断言失败。
+  - **测试线程竞态**：`server-python/tests/test_docling_pdf_timeouts.py` 中 `test_sync_parse_inside_running_event_loop_enforces_hard_timeout_cleanly` 与 `test_upload_stall_hard_timeout_cancels_and_releases_without_leaking_threads`（以及回归套件 `test_09`）原先依赖 `threading.active_count() == threads_before`，全套单测连续运行时前序测试的 daemon/handler 线程延迟退出会导致 `active_count` 下降触发偶发 `2 != 3` 误报。
+- **核心改动**：
+  - `server-python/service/docling_parser.py`（`_request_json_sync`）：
+    - 为外部注入的真实同步 `httpx.Client`（非 `MockTransport`）建立单一 `self._clock()` 截止时间双重控制：经 `httpcore` `extensions={"trace": _trace}` 在 `connect_tcp`/`start_tls` 完成与 `http11`/`http2` 各 `.started` 阶段登记活动 `network_stream`（含通过 `transport._pool._requests` 解析复用的 keep-alive 连接），并按剩余时间收紧 `request.extensions["timeout"]`（跳过 `response_closed.started` 避免干扰连接清理）；同时启动 `docling-sync-deadline` watchdog 定时器，到期在锁保护下主动 `shutdown(SHUT_RDWR)` + `close()` 断开当前活动底层流，立即唤醒阻塞在 `recv()`/`send()`/`start_tls()` 的同步调用。
+    - 退出 `with client.stream(...)` 归还 keep-alive 连接池前先加锁检查 `timed_out` 并置 `finished = True`，杜绝误关已归还连接；`finally` 中 `cancel()` + `join()` 回收定时线程（零僵尸线程）；`MockTransport` 保持零额外线程开销且兼容假时钟；完整保留建连超时 `DOCLING_UNAVAILABLE`/`NOT_SUBMITTED`、发送后超时 `DOCLING_SUBMISSION_UNKNOWN`/`UNKNOWN`、poll/result 超时 `DOCLING_TIMEOUT` 保留 `taskId` 续查等既有契约。
+  - `server-python/tests/test_docling_pdf_timeouts.py`（13 用例）：全部移除全局 `threading.active_count()` 相等断言，改为 `set(threading.enumerate())` 线程身份差集 + `docling-*` 线程名硬断言 + 显式 `join()` 本测试服务端 handler/serve 线程，并新增上传超时服务端断连校验及 `test_injected_sync_client_hard_timeout_disconnects_and_reuses_client`（覆盖新连接、keep-alive 复用连接及慢流 trickle 1s 硬超时、服务端 `select` 观测断开与同一同步 `httpx.Client` 立即可复用）。
+  - `server-python/tests/test_docling_hard_timeout_regression.py`（15 用例）：将 `test_09` 线程断言升级为 `set(threading.enumerate())` 差集 + 服务端 worker `join()`，新增 `test_11`~`test_15` 覆盖注入真实同步 `httpx.Client` 的 submit/poll/result 跨头体 1s 硬超时与续查、服务端断开/EOF 观测、同一客户端立即可复用、分段慢流、短剩余全局预算、TLS 建连超时及连续 4 轮超时+keep-alive 复用交替零泄漏。
+- **完整复跑命令与实测结果（环境：`.cache/python-backend-venv/Scripts/python.exe`、`httpx 0.29.0`、`httpcore 1.0.9`，本地回环与临时 PostgreSQL，不含真实非生产外部联调）**：
+  - `python -m compileall -q server-python`：**EXIT 0（PASS，`0.324s`）**。
+  - `python .cache/codex-docling-deadline.py`（修复前 `elapsed=1.250s` FAIL -> 修复后初次核验 + 连续 3 轮共 4 次）：`elapsed=1.000s / 1.016s / 1.016s / 1.016s`，均输出 `code=DOCLING_SUBMISSION_UNKNOWN` 与 `PASS subsequent request`（wall `3.327s / 3.266s / 3.366s`）。
+  - 连续 3 轮 `$env:PYTHONPATH='server-python'; python -W default -m unittest tests.test_docling_pdf_timeouts tests.test_docling_hard_timeout_regression -v`（28 用例 = 13 + 15）：
+    - Round 1：**28/28 OK**（`46.846s`，wall `48.476s`，零 Warning）；
+    - Round 2：**28/28 OK**（`47.316s`，wall `48.940s`，零 Warning）；
+    - Round 3：**28/28 OK**（`47.399s`，wall `48.819s`，零 Warning）。
+  - 全套单测 `$env:PYTHONPATH='server-python'; python -W default -m unittest discover -s tests -p "test_*.py" -v`：**172/172 OK**（`280.890s`，wall `290.990s`，退出码 `0`）；其中 `test_sync_parse_inside_running_event_loop_enforces_hard_timeout_cleanly` 在全套上下文 100% 通过（`submitMs=1016`），外部无关后台线程退出干扰验证 2/2 PASS。
+  - `$env:PYTHONPATH='server-python'; python -W default -m unittest tests.test_rag_graph_memory -v`：**13/13 OK**（`0.488s`，wall `2.468s`）。
+  - `python scripts/verification/verify_nonprod_and_pdf_pipeline.py --mode local`：**EXIT 0（wall `64.767s`，全项 PASSED）**：本地模拟 3 类真实结构 PDF（文字层 E2E `1880ms`、扫描件 E2E `1716ms`、16 页大 PDF E2E `2639ms`）、4 项故障注入与续查恢复及 Java 21 回滚兼容校验（`sessionCookieCompatible: true`、`recoveredFaultPdfsReadableInJava: true`、`auditIntegrityStatus: 200`）全部通过。
+- **未验证项**：真实非生产 Docling 集群及外部网络 HTTPS 证书链下的同步/异步超时端到端联调仍待授权非生产环境后执行 `verify_nonprod_and_pdf_pipeline.py --mode nonprod --config <已授权非生产配置>`。

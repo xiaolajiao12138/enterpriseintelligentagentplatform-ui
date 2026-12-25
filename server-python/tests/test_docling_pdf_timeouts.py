@@ -14,14 +14,17 @@
 
 from __future__ import annotations
 
+import asyncio
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import logging
+import select
 import socket
 import threading
 import time
 import unittest
+import warnings
 import zlib
 
 import httpx
@@ -230,7 +233,9 @@ class DoclingPdfTimeoutsTest(unittest.TestCase):
                     pass
 
         srv = ThreadingHTTPServer(("127.0.0.1", 0), TrickleSubmitHandler)
-        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        srv.daemon_threads = True
+        srv_thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        srv_thread.start()
         try:
             settings = DoclingSettings(
                 base_url=f"http://127.0.0.1:{srv.server_address[1]}",
@@ -253,8 +258,9 @@ class DoclingPdfTimeoutsTest(unittest.TestCase):
             elapsed = time.monotonic() - t0
             self.assertEqual(ctx.exception.status, 502)
             self.assertEqual(ctx.exception.code, "DOCLING_SUBMISSION_UNKNOWN")
-            # 必须在 1s 整次超时附近中止（远小于 3.5s 完整慢流耗时）
-            self.assertLess(elapsed, 2.2)
+            # 必须在 1s 整次硬超时附近立即取消（远小于完整慢流耗时）
+            self.assertLess(elapsed, 1.35)
+            self.assertLessEqual(timings["submitMs"], 1200)
             self.assertEqual(progress_events[-1]["state"], "UNKNOWN")
             self.assertGreaterEqual(timings["submitMs"], 900)
             self.assertEqual(timings["pollMs"], 0)
@@ -280,6 +286,7 @@ class DoclingPdfTimeoutsTest(unittest.TestCase):
         finally:
             srv.shutdown()
             srv.server_close()
+            srv_thread.join(timeout=2.0)
 
     def test_submit_dns_failure_is_not_submitted_and_retryable(self):
         def raise_gai(_req: httpx.Request) -> httpx.Response:
@@ -576,6 +583,553 @@ class DoclingPdfTimeoutsTest(unittest.TestCase):
         # 验证空白扫描件返回空 segments（不伪造内容）
         empty_segs = extract_docling_content({"json_content": {"body": {"children": []}}, "md_content": "   "})
         self.assertEqual(empty_segs, [])
+
+    def test_submit_header_plus_body_delay_hard_timeout_without_thread_leak(self):
+        """复现并回归：单次超时 1s 时，0.62s 发响应头 + 0.62s 发正文必须在 ~1.0s 硬超时中断而非 ~1.25s。"""
+        post_count = {"n": 0}
+
+        class SplitDelayHandler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *_args):
+                return
+
+            def do_POST(self):
+                post_count["n"] += 1
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                if length:
+                    self.rfile.read(length)
+                time.sleep(0.62)
+                payload = json.dumps({"task_id": "late-task", "task_status": "pending"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.flush()
+                time.sleep(0.62)
+                try:
+                    self.wfile.write(payload)
+                    self.wfile.flush()
+                except OSError:
+                    pass
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), SplitDelayHandler)
+        srv.daemon_threads = True
+        srv_thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        srv_thread.start()
+        try:
+            settings = DoclingSettings(
+                base_url=f"http://127.0.0.1:{srv.server_address[1]}",
+                request_timeout_seconds=1,
+                poll_interval_millis=50,
+                document_timeout=2,
+            )
+            progress_events: list[dict] = []
+            timings: dict = {}
+            parser = DoclingParser(settings)
+            t0 = time.monotonic()
+            with self.assertRaises(SessionError) as ctx:
+                parser.parse(
+                    build_text_layer_pdf([["Split delay sample"]]),
+                    "split_delay.pdf",
+                    "application/pdf",
+                    progress=progress_events.append,
+                    timings_out=timings,
+                )
+            elapsed = time.monotonic() - t0
+            self.assertEqual(ctx.exception.status, 502)
+            self.assertEqual(ctx.exception.code, "DOCLING_SUBMISSION_UNKNOWN")
+            # 必须在 1.0s 硬超时附近立即中断，绝不能拖到 0.62+0.62=1.24s
+            self.assertGreaterEqual(elapsed, 0.90)
+            self.assertLess(elapsed, 1.18)
+            self.assertLess(timings["submitMs"], 1150)
+            self.assertEqual(progress_events[-1]["state"], "UNKNOWN")
+            self.assertEqual(post_count["n"], 1)
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            srv_thread.join(timeout=2.0)
+
+    def test_upload_stall_hard_timeout_cancels_and_releases_without_leaking_threads(self):
+        """上传请求体阻塞时必须在单次硬超时到期主动取消并关闭连接，严禁遗留阻塞线程。"""
+        srv_sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv_sock.bind(("127.0.0.1", 0))
+        srv_sock.listen(4)
+        port = srv_sock.getsockname()[1]
+        accepted: list[socket.socket] = []
+        stop_ev = threading.Event()
+
+        def accept_only():
+            srv_sock.settimeout(0.1)
+            while not stop_ev.is_set():
+                try:
+                    conn, _ = srv_sock.accept()
+                    accepted.append(conn)
+                except socket.timeout:
+                    pass
+
+        srv_thread = threading.Thread(target=accept_only, daemon=True)
+        srv_thread.start()
+        try:
+            threads_before = set(threading.enumerate())
+            settings = DoclingSettings(
+                base_url=f"http://127.0.0.1:{port}",
+                request_timeout_seconds=1,
+                poll_interval_millis=50,
+                document_timeout=2,
+            )
+            parser = DoclingParser(settings)
+            # 构造大负载填满本地 loopback socket 发送/接收缓冲，模拟上传阶段阻塞
+            big_pdf = b"%PDF-1.4\n" + (b"0" * (16 * 1024 * 1024)) + b"\n%%EOF"
+            progress_events: list[dict] = []
+            timings: dict = {}
+            t0 = time.monotonic()
+            with self.assertRaises(SessionError) as ctx:
+                parser.parse(
+                    big_pdf,
+                    "stall_upload.pdf",
+                    "application/pdf",
+                    progress=progress_events.append,
+                    timings_out=timings,
+                )
+            elapsed = time.monotonic() - t0
+            self.assertEqual(ctx.exception.status, 502)
+            self.assertEqual(ctx.exception.code, "DOCLING_SUBMISSION_UNKNOWN")
+            self.assertGreaterEqual(elapsed, 0.90)
+            self.assertLess(elapsed, 1.35)
+            self.assertEqual(progress_events[-1]["state"], "UNKNOWN")
+            self.assertEqual(
+                [t.name for t in threading.enumerate() if "docling" in t.name.lower()],
+                [],
+            )
+            # 只断言本测试期间新建的线程无任何残留，不受其他无关测试后台线程退出的干扰
+            leaked_new_threads = [
+                t.name for t in threading.enumerate() if t not in threads_before and t.is_alive()
+            ]
+            self.assertEqual(leaked_new_threads, [])
+            # 校验服务端已接收连接在客户端取消后被对端关闭（读空缓冲后遇到 EOF 或重置，无连接泄漏）
+            self.assertGreaterEqual(len(accepted), 1)
+            peer_closed = False
+            conn = accepted[-1]
+            conn.settimeout(1.0)
+            deadline_drain = time.monotonic() + 1.5
+            while time.monotonic() < deadline_drain:
+                try:
+                    chunk = conn.recv(65536)
+                    if chunk == b"":
+                        peer_closed = True
+                        break
+                except OSError:
+                    peer_closed = True
+                    break
+            self.assertTrue(peer_closed, "客户端上传硬超时取消后未关闭底层连接")
+        finally:
+            stop_ev.set()
+            srv_thread.join(timeout=2)
+            for conn in accepted:
+                conn.close()
+            srv_sock.close()
+
+    def test_sync_parse_inside_running_event_loop_enforces_hard_timeout_cleanly(self):
+        """在已有运行中事件循环内同步调用 parse() 时，硬超时仍准时生效且零资源告警/零线程泄露。"""
+        mode = {"slow": True}
+        slow_handler_done = threading.Event()
+        handler_threads: list[threading.Thread] = []
+        handler_lock = threading.Lock()
+
+        class LoopContextHandler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *_args):
+                return
+
+            def _record_thread(self):
+                with handler_lock:
+                    handler_threads.append(threading.current_thread())
+
+            def do_POST(self):
+                self._record_thread()
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                if length:
+                    self.rfile.read(length)
+                if mode["slow"]:
+                    try:
+                        time.sleep(0.62)
+                        payload = json.dumps({"task_id": "t-loop", "task_status": "pending"}).encode("utf-8")
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(payload)))
+                        self.send_header("Connection", "close")
+                        self.end_headers()
+                        self.wfile.flush()
+                        time.sleep(0.62)
+                        try:
+                            self.wfile.write(payload)
+                            self.wfile.flush()
+                        except OSError:
+                            pass
+                    finally:
+                        slow_handler_done.set()
+                    return
+                payload = json.dumps({"task_id": "t-ok", "task_status": "success"}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(payload)
+
+            def do_GET(self):
+                self._record_thread()
+                payload = json.dumps(
+                    {"status": "success", "document": {"json_content": {}, "md_content": "事件循环内解析成功"}}
+                ).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(payload)
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), LoopContextHandler)
+        srv.daemon_threads = True
+        srv_thread = threading.Thread(target=srv.serve_forever, name="test-loop-httpd", daemon=True)
+        srv_thread.start()
+        try:
+            settings = DoclingSettings(
+                base_url=f"http://127.0.0.1:{srv.server_address[1]}",
+                request_timeout_seconds=1,
+                poll_interval_millis=50,
+                document_timeout=2,
+            )
+
+            async def _run_in_loop() -> tuple[float, str, list[str], list[str]]:
+                parser = DoclingParser(settings)
+                t0 = time.monotonic()
+                with self.assertRaises(SessionError) as ctx:
+                    parser.parse(b"%PDF-1.4\n%%EOF", "in_loop_slow.pdf", "application/pdf")
+                elapsed = time.monotonic() - t0
+                self.assertEqual(ctx.exception.code, "DOCLING_SUBMISSION_UNKNOWN")
+                docling_after_timeout = [t.name for t in threading.enumerate() if "docling" in t.name.lower()]
+
+                mode["slow"] = False
+                segs = parser.parse(b"%PDF-1.4\n%%EOF", "in_loop_ok.pdf", "application/pdf")
+                docling_after_ok = [t.name for t in threading.enumerate() if "docling" in t.name.lower()]
+                return elapsed, segs[0].text, docling_after_timeout, docling_after_ok
+
+            threads_before = set(threading.enumerate())
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                elapsed, text_out, leaked_timeout, leaked_ok = asyncio.run(_run_in_loop())
+
+            self.assertGreaterEqual(elapsed, 0.90)
+            self.assertLess(elapsed, 1.25)
+            self.assertEqual(text_out, "事件循环内解析成功")
+            # 客户端独立事件循环线程必须在超时与正常返回后立刻回收
+            self.assertEqual(leaked_timeout, [])
+            self.assertEqual(leaked_ok, [])
+            # 精确等待本测试服务端创建的所有 handler 线程自然退出，再按线程身份差集校验零新建线程残留
+            self.assertTrue(slow_handler_done.wait(timeout=2.0))
+            with handler_lock:
+                recorded_handlers = list(handler_threads)
+            self.assertGreaterEqual(len(recorded_handlers), 3)
+            for h_thread in recorded_handlers:
+                h_thread.join(timeout=2.0)
+                self.assertFalse(h_thread.is_alive(), f"本测试服务端 handler 线程未正常退出: {h_thread.name}")
+            leaked_new_threads = [
+                t.name for t in threading.enumerate() if t not in threads_before and t.is_alive()
+            ]
+            self.assertEqual(leaked_new_threads, [])
+            resource_warns = [w for w in caught if issubclass(w.category, (ResourceWarning, RuntimeWarning))]
+            self.assertEqual(resource_warns, [], f"不应产生资源或运行时告警: {[str(w.message) for w in resource_warns]}")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            srv_thread.join(timeout=2.0)
+
+    def test_injected_sync_client_hard_timeout_disconnects_and_reuses_client(self):
+        """注入真实同步 httpx.Client：1s 跨头/体硬超时主动断开连接、零线程泄漏，且复用同一客户端后续请求 100% 成功。"""
+        disconnect_events: list[threading.Event] = []
+        handler_threads: list[threading.Thread] = []
+        state_lock = threading.Lock()
+        mode = {"trickle": True}
+
+        def _wait_or_detect_disconnect(conn: socket.socket, duration: float) -> bool:
+            """在等待期间监听对端 FIN/RST，精确观测客户端是否在硬超时时刻主动断开连接。"""
+            end_at = time.monotonic() + duration
+            while time.monotonic() < end_at:
+                step = max(0.01, min(0.05, end_at - time.monotonic()))
+                readable, _, exceptional = select.select([conn], [], [conn], step)
+                if exceptional:
+                    return True
+                if readable:
+                    try:
+                        if conn.recv(1, socket.MSG_PEEK) == b"":
+                            return True
+                    except OSError:
+                        return True
+            return False
+
+        class SyncClientDeadlineHandler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *_args):
+                return
+
+            def _record(self):
+                with state_lock:
+                    handler_threads.append(threading.current_thread())
+
+            def _send_json(self, body: dict, *, keep_alive: bool = True):
+                raw = json.dumps(body).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                if not keep_alive:
+                    self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(raw)
+                self.wfile.flush()
+
+            def do_GET(self):
+                self._record()
+                if self.path == "/ok":
+                    self._send_json({"ok": True}, keep_alive=True)
+                    return
+                if self.path == "/slow":
+                    ev = threading.Event()
+                    with state_lock:
+                        disconnect_events.append(ev)
+                    time.sleep(0.62)
+                    try:
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", "2")
+                        self.end_headers()
+                        self.wfile.flush()
+                    except OSError:
+                        self.close_connection = True
+                        ev.set()
+                        return
+                    if _wait_or_detect_disconnect(self.connection, 0.62):
+                        self.close_connection = True
+                        ev.set()
+                        return
+                    try:
+                        self.wfile.write(b"{}")
+                        self.wfile.flush()
+                    except OSError:
+                        self.close_connection = True
+                        ev.set()
+                    return
+                if "/result/" in self.path:
+                    self._send_json(
+                        {"status": "success", "document": {"json_content": {}, "md_content": "同步复用客户端解析成功"}},
+                        keep_alive=True,
+                    )
+                    return
+                self._send_json({"task_id": "sync-ok", "task_status": "success"}, keep_alive=True)
+
+            def do_POST(self):
+                self._record()
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                if length:
+                    self.rfile.read(length)
+                if mode["trickle"]:
+                    ev = threading.Event()
+                    with state_lock:
+                        disconnect_events.append(ev)
+                    payload = json.dumps({"task_id": "sync-trickle", "task_status": "pending"}).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.end_headers()
+                    try:
+                        for idx in range(0, len(payload), 4):
+                            self.wfile.write(payload[idx : idx + 4])
+                            self.wfile.flush()
+                            if _wait_or_detect_disconnect(self.connection, 0.25):
+                                self.close_connection = True
+                                ev.set()
+                                return
+                    except OSError:
+                        self.close_connection = True
+                        ev.set()
+                    return
+                self._send_json({"task_id": "sync-ok", "task_status": "success"}, keep_alive=True)
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), SyncClientDeadlineHandler)
+        srv.daemon_threads = True
+        srv_thread = threading.Thread(target=srv.serve_forever, name="test-sync-client-httpd", daemon=True)
+        srv_thread.start()
+        client = httpx.Client(trust_env=False)
+        try:
+            settings = DoclingSettings(
+                base_url=f"http://127.0.0.1:{srv.server_address[1]}",
+                request_timeout_seconds=1,
+                poll_interval_millis=50,
+                document_timeout=2,
+            )
+            parser = DoclingParser(settings, http_client=client)
+            threads_before = set(threading.enumerate())
+
+            # 1. 新建连接：0.62s 响应头 + 0.62s 正文，配置 1s 硬超时 -> ~1.0s 准时中断且复用同一 client 立刻成功
+            t0 = time.monotonic()
+            with self.assertRaises(SessionError) as ctx1:
+                parser._request_json(client, "GET", "/slow", phase="submit", authorize=lambda: None, timeout_seconds=1)
+            elapsed1 = time.monotonic() - t0
+            self.assertEqual(ctx1.exception.code, "DOCLING_SUBMISSION_UNKNOWN")
+            self.assertGreaterEqual(elapsed1, 0.94)
+            self.assertLessEqual(elapsed1, 1.15)
+            self.assertEqual([t.name for t in threading.enumerate() if "docling" in t.name.lower()], [])
+            self.assertEqual(
+                parser._request_json(client, "GET", "/ok", phase="submit", authorize=lambda: None, timeout_seconds=1),
+                {"ok": True},
+            )
+
+            # 2. 复用 keep-alive 空闲连接：紧接 /ok 发起 /slow 同样在 ~1.0s 硬超时中断，且再次复用同一 client 成功
+            t1 = time.monotonic()
+            with self.assertRaises(SessionError) as ctx2:
+                parser._request_json(client, "GET", "/slow", phase="submit", authorize=lambda: None, timeout_seconds=1)
+            elapsed2 = time.monotonic() - t1
+            self.assertEqual(ctx2.exception.code, "DOCLING_SUBMISSION_UNKNOWN")
+            self.assertGreaterEqual(elapsed2, 0.94)
+            self.assertLessEqual(elapsed2, 1.15)
+            self.assertEqual([t.name for t in threading.enumerate() if "docling" in t.name.lower()], [])
+            self.assertEqual(
+                parser._request_json(client, "GET", "/ok", phase="submit", authorize=lambda: None, timeout_seconds=1),
+                {"ok": True},
+            )
+
+            # 3. 完整 parse() 链路：同步 client 慢流 trickle 在 ~1.0s 硬超时中断 -> 复用同一同步 client 解析成功
+            t2 = time.monotonic()
+            with self.assertRaises(SessionError) as ctx3:
+                parser.parse(b"%PDF-1.4\n%%EOF", "sync_trickle.pdf", "application/pdf")
+            elapsed3 = time.monotonic() - t2
+            self.assertEqual(ctx3.exception.code, "DOCLING_SUBMISSION_UNKNOWN")
+            self.assertGreaterEqual(elapsed3, 0.94)
+            self.assertLessEqual(elapsed3, 1.18)
+
+            mode["trickle"] = False
+            segs = parser.parse(b"%PDF-1.4\n%%EOF", "sync_ok.pdf", "application/pdf")
+            self.assertEqual(segs[0].text, "同步复用客户端解析成功")
+
+            # 确认三次硬超时服务端均观察到客户端断开连接
+            with state_lock:
+                events = list(disconnect_events)
+            self.assertEqual(len(events), 3)
+            for idx, ev in enumerate(events):
+                self.assertTrue(ev.wait(timeout=2.0), f"第 {idx + 1} 次同步硬超时服务端未观察到断开")
+
+            # 确认无任何 docling 客户端线程残留
+            self.assertEqual([t.name for t in threading.enumerate() if "docling" in t.name.lower()], [])
+            # 关闭客户端释放 keep-alive 连接，确保本测试新建的所有线程均正常退出
+            client.close()
+            with state_lock:
+                recorded_handlers = list(handler_threads)
+            for h_thread in recorded_handlers:
+                h_thread.join(timeout=2.0)
+            leaked_new_threads = [
+                t.name for t in threading.enumerate() if t not in threads_before and t.is_alive()
+            ]
+            self.assertEqual(leaked_new_threads, [])
+        finally:
+            client.close()
+            srv.shutdown()
+            srv.server_close()
+            srv_thread.join(timeout=2.0)
+
+    def test_poll_and_result_respect_global_budget_and_resume_same_task(self):
+        """poll 与 result 阶段共享单一全局预算截止时间，跨头/体延迟准时触发 504 DOCLING_TIMEOUT 且保留 taskId 续查。"""
+        state = {"phase": "slow_result", "posts": 0, "results": 0}
+
+        class BudgetHandler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *_args):
+                return
+
+            def _send_json(self, body: dict):
+                raw = json.dumps(body).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0") or "0")
+                if length:
+                    self.rfile.read(length)
+                state["posts"] += 1
+                # 提交耗时 0.7s，剩余总预算（document_timeout=1 + request_timeout=1 => 2.0s）约 1.3s
+                time.sleep(0.7)
+                self._send_json({"task_id": "task-budget-1", "task_status": "success"})
+
+            def do_GET(self):
+                if "/status/poll/" in self.path:
+                    self._send_json({"task_id": "task-budget-1", "task_status": "success"})
+                    return
+                state["results"] += 1
+                if state["phase"] == "slow_result":
+                    # 0.62s 发响应头 + 0.62s 发正文：单次超时 1s 必须及时中断，不拖穿 2s 总预算
+                    time.sleep(0.62)
+                    payload = json.dumps(
+                        {"status": "success", "document": {"json_content": {}, "md_content": "late"}}
+                    ).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(payload)))
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.flush()
+                    time.sleep(0.62)
+                    try:
+                        self.wfile.write(payload)
+                        self.wfile.flush()
+                    except OSError:
+                        pass
+                    return
+                self._send_json(
+                    {"status": "success", "document": {"json_content": {}, "md_content": "预算收敛后续查成功"}}
+                )
+
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), BudgetHandler)
+        srv.daemon_threads = True
+        srv_thread = threading.Thread(target=srv.serve_forever, daemon=True)
+        srv_thread.start()
+        try:
+            settings = DoclingSettings(
+                base_url=f"http://127.0.0.1:{srv.server_address[1]}",
+                request_timeout_seconds=1,
+                poll_interval_millis=50,
+                document_timeout=1,  # 全局预算 2s
+            )
+            parser = DoclingParser(settings)
+            progress1: list[dict] = []
+            t0 = time.monotonic()
+            with self.assertRaises(SessionError) as ctx:
+                parser.parse(b"%PDF-1.4\n%%EOF", "budget.pdf", "application/pdf", progress=progress1.append)
+            elapsed = time.monotonic() - t0
+            self.assertEqual(ctx.exception.status, 504)
+            self.assertEqual(ctx.exception.code, "DOCLING_TIMEOUT")
+            # 全局预算 2.0s 严格收敛，不得因跨头/体延迟突破预算
+            self.assertLess(elapsed, 2.35)
+            self.assertEqual(state["posts"], 1)
+            self.assertEqual(progress1[-1]["taskId"], "task-budget-1")
+
+            # 恢复后携带 taskId 续查同一任务，不重发 POST
+            state["phase"] = "ok"
+            carried = check_docling_retry_state(progress1[-1])
+            segs = parser.parse(b"%PDF-1.4\n%%EOF", "budget.pdf", "application/pdf", previous=carried["parser"])
+            self.assertEqual(state["posts"], 1)
+            self.assertEqual(segs[0].text, "预算收敛后续查成功")
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            srv_thread.join(timeout=2.0)
 
 
 if __name__ == "__main__":

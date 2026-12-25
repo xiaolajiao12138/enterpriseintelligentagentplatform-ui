@@ -10,12 +10,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import asyncio
 import json
 import logging
 import os
 from pathlib import Path
 import re
 import socket
+import ssl
+import threading
 import time
 from typing import Any, Callable, Mapping
 from urllib.parse import quote, urlsplit
@@ -417,6 +420,83 @@ def parser_stage_for(state: Mapping[str, Any]) -> str:
     return "DOCLING_POLL"
 
 
+_DEFAULT_SSL_CONTEXT: ssl.SSLContext | None = None
+
+
+def _build_async_client(base_url: str) -> httpx.AsyncClient:
+    """构造 AsyncClient；明文 HTTP（且禁止重定向）跳过无关 SSL 证书库加载，HTTPS 复用标准校验上下文。"""
+    global _DEFAULT_SSL_CONTEXT
+    if base_url.startswith("http://"):
+        verify: bool | ssl.SSLContext = False
+    else:
+        if _DEFAULT_SSL_CONTEXT is None:
+            _DEFAULT_SSL_CONTEXT = httpx.create_ssl_context(trust_env=False)
+        verify = _DEFAULT_SSL_CONTEXT
+    return httpx.AsyncClient(follow_redirects=False, trust_env=False, verify=verify)
+
+
+def _has_running_event_loop() -> bool:
+    try:
+        asyncio.get_running_loop()
+        return True
+    except RuntimeError:
+        return False
+
+
+def _decode_json_response(status: int, raw_bytes: bytes, *, phase: str) -> Mapping[str, Any]:
+    raw_body = raw_bytes.decode("utf-8", errors="replace")
+    if not (200 <= status < 300):
+        if phase == "submit":
+            code = "DOCLING_SUBMISSION_UNKNOWN" if status >= 500 else "DOCLING_REQUEST_REJECTED"
+        else:
+            code = "DOCLING_QUERY_FAILED" if status >= 500 else "DOCLING_REQUEST_REJECTED"
+        if phase == "poll" and status == 404 and _is_missing_task(raw_body):
+            code = "DOCLING_TASK_MISSING"
+        if phase == "result" and status in (404, 410):
+            code = "DOCLING_RESULT_MISSING"
+        message = f"Docling接口请求未成功，HTTP状态：{status}"
+        if code == "DOCLING_QUERY_FAILED":
+            raise _QueryFailure(message, f"HTTP_{status}")
+        raise SessionError(502, code, message)
+
+    if not raw_body.strip():
+        raise ValueError("empty response body")
+    parsed = json.loads(raw_body)
+    if not isinstance(parsed, Mapping):
+        raise ValueError("response is not JSON object")
+    return parsed
+
+
+def _check_response_size(total: int, max_bytes: int, *, phase: str) -> None:
+    if total > max_bytes:
+        if phase == "submit":
+            raise SessionError(
+                502, "DOCLING_SUBMISSION_UNKNOWN", "Docling提交响应超过容量上限，请先核查服务端任务"
+            )
+        raise SessionError(
+            422, "DOCUMENT_LIMIT_EXCEEDED", "Docling结果超过客户端响应容量，请拆分文档后处理"
+        )
+
+
+def _run_in_isolated_loop(coro_factory: Callable[[], Any]) -> Any:
+    """在当前线程已有运行中事件循环时，使用短生命周期独立事件循环线程运行异步请求并在取消/完成后立即回收。"""
+    outcome: dict[str, Any] = {}
+
+    def _worker() -> None:
+        try:
+            with asyncio.Runner() as runner:
+                outcome["value"] = runner.run(coro_factory())
+        except BaseException as exc:  # noqa: BLE001
+            outcome["exc"] = exc
+
+    thread = threading.Thread(target=_worker, name="docling-async-req", daemon=True)
+    thread.start()
+    thread.join()
+    if "exc" in outcome:
+        raise outcome["exc"]
+    return outcome.get("value")
+
+
 class DoclingParser:
     """知识入库文档解析器：纯文本直读，复杂文档走 Docling 标准异步提交/轮询/取结果。"""
 
@@ -426,7 +506,7 @@ class DoclingParser:
         *,
         character_limit: int = DEFAULT_CHARACTER_LIMIT,
         max_response_bytes: int = DEFAULT_MAX_RESPONSE_BYTES,
-        http_client: httpx.Client | None = None,
+        http_client: httpx.Client | httpx.AsyncClient | None = None,
         sleep_fn: Callable[[float], None] = time.sleep,
         clock_fn: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -443,25 +523,206 @@ class DoclingParser:
             return {"X-Api-Key": self.settings.api_key}
         return {}
 
-    def _request_json(
+    def _compute_effective_timeout(
+        self,
+        timeout_seconds: float | None,
+        global_deadline: float | None,
+    ) -> tuple[float, float]:
+        """计算本次请求的单一截止时间：受单次请求超时与全局解析预算剩余时间两者中较小值约束。"""
+        now = self._clock()
+        limit = float(self.settings.request_timeout_seconds if timeout_seconds is None else timeout_seconds)
+        if global_deadline is not None:
+            limit = min(limit, global_deadline - now)
+        if limit <= 0:
+            raise httpx.ReadTimeout("Docling请求预算已耗尽")
+        return limit, now + limit
+
+    def _translate_request_error(self, exc: Exception, *, phase: str) -> SessionError:
+        if isinstance(exc, SessionError):
+            return exc
+        message = "Docling接口暂不可用或响应未完整返回"
+        if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError, socket.gaierror)):
+            if phase == "submit":
+                return SessionError(502, "DOCLING_UNAVAILABLE", message)
+            return _QueryFailure(message, type(exc).__name__)
+        if phase == "submit":
+            return SessionError(502, "DOCLING_SUBMISSION_UNKNOWN", message)
+        reason = "INVALID_JSON" if isinstance(exc, ValueError) else type(exc).__name__
+        return _QueryFailure(message, reason)
+
+    async def _request_json_async(
+        self,
+        client: httpx.AsyncClient,
+        method: str,
+        path: str,
+        *,
+        phase: str,
+        files: Any = None,
+        data: Any = None,
+        effective_timeout: float,
+        req_deadline: float,
+    ) -> Mapping[str, Any]:
+        """基于 asyncio.wait_for 强制覆盖建连、上传、等头、读流全阶段的整次请求硬超时，到期主动取消并关闭连接。"""
+        url = self.settings.base_url + path
+        connecting = False
+
+        async def _trace(event_name: str, _info: Mapping[str, Any]) -> None:
+            nonlocal connecting
+            if event_name in ("connection.connect_tcp.started", "connection.start_tls.started"):
+                connecting = True
+            elif event_name in (
+                "connection.connect_tcp.complete",
+                "connection.start_tls.complete",
+            ) or event_name.startswith(("http11.send_", "http2.send_")):
+                connecting = False
+
+        async def _execute() -> Mapping[str, Any]:
+            async with client.stream(
+                method,
+                url,
+                headers=self._headers(),
+                files=files,
+                data=data,
+                timeout=httpx.Timeout(effective_timeout),
+                extensions={"trace": _trace},
+            ) as response:
+                status = response.status_code
+                chunks: list[bytes] = []
+                total = 0
+                if self._clock() > req_deadline:
+                    raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
+                async for chunk in response.aiter_bytes():
+                    if self._clock() > req_deadline:
+                        raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
+                    total += len(chunk)
+                    _check_response_size(total, self.max_response_bytes, phase=phase)
+                    chunks.append(chunk)
+                if self._clock() > req_deadline:
+                    raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
+                return _decode_json_response(status, b"".join(chunks), phase=phase)
+
+        try:
+            return await asyncio.wait_for(_execute(), timeout=effective_timeout)
+        except TimeoutError as exc:
+            if connecting:
+                timeout_err: Exception = httpx.ConnectTimeout("Docling建连耗时超过单次超时限制")
+            else:
+                timeout_err = httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
+            raise self._translate_request_error(timeout_err, phase=phase) from exc
+        except (SessionError, httpx.HTTPError, ValueError, OSError) as exc:
+            raise self._translate_request_error(exc, phase=phase) from exc
+
+    def _request_json_sync(
         self,
         client: httpx.Client,
         method: str,
         path: str,
         *,
         phase: str,
-        authorize: Callable[[], None],
         files: Any = None,
         data: Any = None,
-        timeout_seconds: float | None = None,
+        effective_timeout: float,
+        req_deadline: float,
     ) -> Mapping[str, Any]:
-        # 每次外部请求前均独立校验知识使用权
-        authorize()
+        """执行同步 httpx.Client 请求并强制整次硬超时（覆盖建连、上传、等头、读流全阶段，不破坏连接池）。"""
         url = self.settings.base_url + path
-        effective_timeout = float(self.settings.request_timeout_seconds if timeout_seconds is None else timeout_seconds)
-        effective_timeout = max(0.05, effective_timeout)
-        req_started = self._clock()
-        req_deadline = req_started + effective_timeout
+        transport = client._transport_for_url(httpx.URL(url))
+        pool = getattr(transport, "_pool", None)
+        use_watchdog = not isinstance(transport, httpx.MockTransport)
+
+        lock = threading.Lock()
+        finished = False
+        timed_out = False
+        connecting = False
+        active_stream: Any = None
+
+        def _close_stream(stream: Any) -> None:
+            if stream is None:
+                return
+            try:
+                sock = stream.get_extra_info("socket") if hasattr(stream, "get_extra_info") else None
+                if sock is not None:
+                    sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            try:
+                stream.close()
+            except OSError:
+                pass
+
+        def _register_stream(stream: Any) -> bool:
+            nonlocal active_stream
+            if stream is None:
+                return False
+            with lock:
+                if timed_out:
+                    to_close = stream
+                else:
+                    active_stream = stream
+                    return False
+            _close_stream(to_close)
+            return True
+
+        def _lookup_pool_stream(req: Any) -> Any:
+            if req is None or pool is None:
+                return None
+            for pr in list(getattr(pool, "_requests", ())):
+                if getattr(pr, "request", None) is req:
+                    conn = getattr(pr, "connection", None)
+                    inner = getattr(conn, "_connection", None)
+                    stream = getattr(inner, "_network_stream", None)
+                    if stream is not None:
+                        return stream
+            return None
+
+        def _on_deadline() -> None:
+            nonlocal timed_out
+            with lock:
+                if finished:
+                    return
+                timed_out = True
+                stream = active_stream
+            _close_stream(stream)
+
+        def _trace(event_name: str, info: Mapping[str, Any]) -> None:
+            nonlocal connecting
+            if event_name in ("connection.connect_tcp.started", "connection.start_tls.started"):
+                connecting = True
+            elif event_name in ("connection.connect_tcp.complete", "connection.start_tls.complete"):
+                already_expired = _register_stream(info.get("return_value"))
+                if already_expired:
+                    raise httpx.ConnectTimeout("Docling建连耗时超过单次超时限制")
+                connecting = False
+                return
+            elif event_name.startswith(("http11.send_", "http2.send_")):
+                connecting = False
+
+            # 仅在进入各网络 I/O 阶段时同步登记复用连接并收紧剩余超时，绝不干扰 response_closed 清理
+            if not event_name.endswith(".started") or event_name.endswith("response_closed.started"):
+                return
+            req = info.get("request")
+            if req is not None:
+                _register_stream(_lookup_pool_stream(req))
+
+            remaining = req_deadline - self._clock()
+            if remaining <= 0:
+                if connecting:
+                    raise httpx.ConnectTimeout("Docling建连耗时超过单次超时限制")
+                raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
+            if req is not None:
+                timeouts = req.extensions.get("timeout")
+                if isinstance(timeouts, dict):
+                    for key in ("connect", "read", "write", "pool"):
+                        if key in timeouts and timeouts[key] is not None:
+                            timeouts[key] = min(float(timeouts[key]), remaining)
+
+        timer: threading.Timer | None = None
+        if use_watchdog:
+            timer = threading.Timer(effective_timeout, _on_deadline)
+            timer.name = "docling-sync-deadline"
+            timer.daemon = True
+            timer.start()
+
         try:
             with client.stream(
                 method,
@@ -470,61 +731,109 @@ class DoclingParser:
                 files=files,
                 data=data,
                 timeout=httpx.Timeout(effective_timeout),
+                extensions={"trace": _trace},
             ) as response:
+                if _register_stream(response.extensions.get("network_stream")):
+                    raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
                 status = response.status_code
+                if self._clock() > req_deadline:
+                    raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
                 chunks: list[bytes] = []
                 total = 0
                 for chunk in response.iter_bytes():
-                    # 对齐 Java WebClient .block(requestTimeoutSeconds) 的整次请求硬超时，防止慢流突破超时上限
                     if self._clock() > req_deadline:
                         raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
                     total += len(chunk)
-                    if total > self.max_response_bytes:
-                        if phase == "submit":
-                            raise SessionError(
-                                502, "DOCLING_SUBMISSION_UNKNOWN", "Docling提交响应超过容量上限，请先核查服务端任务"
-                            )
-                        raise SessionError(
-                            422, "DOCUMENT_LIMIT_EXCEEDED", "Docling结果超过客户端响应容量，请拆分文档后处理"
-                        )
+                    _check_response_size(total, self.max_response_bytes, phase=phase)
                     chunks.append(chunk)
                 if self._clock() > req_deadline:
                     raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
-                raw_body = b"".join(chunks).decode("utf-8", errors="replace")
+                # 退出 with 归还 keep-alive 连接前先封锁定时器，杜绝误关已归还连接池的 socket
+                with lock:
+                    if timed_out:
+                        raise httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
+                    finished = True
+                return _decode_json_response(status, b"".join(chunks), phase=phase)
+        except (SessionError, httpx.HTTPError, ValueError, OSError) as exc:
+            with lock:
+                was_timed_out = timed_out
+            if was_timed_out and not isinstance(exc, SessionError):
+                timeout_err: Exception = (
+                    httpx.ConnectTimeout("Docling建连耗时超过单次超时限制")
+                    if connecting
+                    else httpx.ReadTimeout("Docling请求总耗时超过单次超时限制")
+                )
+                raise self._translate_request_error(timeout_err, phase=phase) from exc
+            raise self._translate_request_error(exc, phase=phase) from exc
+        finally:
+            with lock:
+                finished = True
+            if timer is not None:
+                timer.cancel()
+                timer.join(timeout=1.0)
 
-                if not (200 <= status < 300):
-                    if phase == "submit":
-                        code = "DOCLING_SUBMISSION_UNKNOWN" if status >= 500 else "DOCLING_REQUEST_REJECTED"
-                    else:
-                        code = "DOCLING_QUERY_FAILED" if status >= 500 else "DOCLING_REQUEST_REJECTED"
-                    if phase == "poll" and status == 404 and _is_missing_task(raw_body):
-                        code = "DOCLING_TASK_MISSING"
-                    if phase == "result" and status in (404, 410):
-                        code = "DOCLING_RESULT_MISSING"
-                    message = f"Docling接口请求未成功，HTTP状态：{status}"
-                    if code == "DOCLING_QUERY_FAILED":
-                        raise _QueryFailure(message, f"HTTP_{status}")
-                    raise SessionError(502, code, message)
+    def _request_json(
+        self,
+        client: httpx.Client | httpx.AsyncClient | None,
+        method: str,
+        path: str,
+        *,
+        phase: str,
+        authorize: Callable[[], None],
+        files: Any = None,
+        data: Any = None,
+        timeout_seconds: float | None = None,
+        global_deadline: float | None = None,
+        runner: asyncio.Runner | None = None,
+    ) -> Mapping[str, Any]:
+        # 每次外部请求前均独立校验知识使用权
+        authorize()
+        try:
+            effective_timeout, req_deadline = self._compute_effective_timeout(timeout_seconds, global_deadline)
+        except httpx.ReadTimeout as exc:
+            raise self._translate_request_error(exc, phase=phase) from exc
 
-                if not raw_body.strip():
-                    raise ValueError("empty response body")
-                parsed = json.loads(raw_body)
-                if not isinstance(parsed, Mapping):
-                    raise ValueError("response is not JSON object")
-                return parsed
-        except SessionError:
-            raise
-        except (httpx.ConnectError, httpx.ConnectTimeout, ConnectionRefusedError, socket.gaierror) as exc:
-            message = "Docling接口暂不可用或响应未完整返回"
-            if phase == "submit":
-                raise SessionError(502, "DOCLING_UNAVAILABLE", message) from exc
-            raise _QueryFailure(message, type(exc).__name__) from exc
-        except (httpx.HTTPError, ValueError, OSError) as exc:
-            message = "Docling接口暂不可用或响应未完整返回"
-            if phase == "submit":
-                raise SessionError(502, "DOCLING_SUBMISSION_UNKNOWN", message) from exc
-            reason = "INVALID_JSON" if isinstance(exc, ValueError) else type(exc).__name__
-            raise _QueryFailure(message, reason) from exc
+        if isinstance(client, httpx.Client):
+            return self._request_json_sync(
+                client,
+                method,
+                path,
+                phase=phase,
+                files=files,
+                data=data,
+                effective_timeout=effective_timeout,
+                req_deadline=req_deadline,
+            )
+
+        if runner is not None and isinstance(client, httpx.AsyncClient):
+            return runner.run(
+                self._request_json_async(
+                    client,
+                    method,
+                    path,
+                    phase=phase,
+                    files=files,
+                    data=data,
+                    effective_timeout=effective_timeout,
+                    req_deadline=req_deadline,
+                )
+            )
+
+        # 已有运行中事件循环时的同步调用兜底：独立事件循环线程内创建并关闭 AsyncClient，超时即取消并立即回收线程
+        async def _oneshot() -> Mapping[str, Any]:
+            async with _build_async_client(self.settings.base_url) as temp_client:
+                return await self._request_json_async(
+                    temp_client,
+                    method,
+                    path,
+                    phase=phase,
+                    files=files,
+                    data=data,
+                    effective_timeout=effective_timeout,
+                    req_deadline=req_deadline,
+                )
+
+        return _run_in_isolated_loop(_oneshot)
 
     def parse(
         self,
@@ -611,8 +920,18 @@ class DoclingParser:
         budget_seconds = self.settings.document_timeout + self.settings.request_timeout_seconds
         deadline = started_at + budget_seconds
 
-        owns_client = self._external_client is None
-        client = self._external_client or httpx.Client(follow_redirects=False, trust_env=False)
+        runner: asyncio.Runner | None = None
+        owns_async_client = False
+        client: httpx.Client | httpx.AsyncClient | None = self._external_client
+        if isinstance(client, httpx.AsyncClient):
+            if _has_running_event_loop():
+                raise RuntimeError("当前线程存在运行中事件循环，无法同步复用外部 AsyncClient")
+            runner = asyncio.Runner()
+        elif client is None and not _has_running_event_loop():
+            runner = asyncio.Runner()
+            client = _build_async_client(self.settings.base_url)
+            owns_async_client = True
+
         try:
             status_payload: Mapping[str, Any] | None = None
             if not task_id:
@@ -637,6 +956,8 @@ class DoclingParser:
                         files=multipart_files,
                         data=multipart_data,
                         timeout_seconds=float(self.settings.request_timeout_seconds),
+                        global_deadline=deadline,
+                        runner=runner,
                     )
                     task_id = str(status_payload.get("task_id") or "").strip()
                     if not task_id:
@@ -693,7 +1014,9 @@ class DoclingParser:
                             f"/v1/status/poll/{encoded_id}",
                             phase="poll",
                             authorize=authorize,
-                            timeout_seconds=min(float(self.settings.request_timeout_seconds), remaining_for_poll),
+                            timeout_seconds=float(self.settings.request_timeout_seconds),
+                            global_deadline=deadline,
+                            runner=runner,
                         )
                     phase = str(status_payload.get("task_status") or "")
                     if phase not in ("pending", "started", "success", "failure", "partial_success", "skipped"):
@@ -746,7 +1069,9 @@ class DoclingParser:
                             f"/v1/result/{encoded_id}",
                             phase="result",
                             authorize=authorize,
-                            timeout_seconds=min(float(self.settings.request_timeout_seconds), remaining_for_result),
+                            timeout_seconds=float(self.settings.request_timeout_seconds),
+                            global_deadline=deadline,
+                            runner=runner,
                         )
                         if result_payload.get("status") != "success" or not isinstance(
                             result_payload.get("document"), Mapping
@@ -839,8 +1164,12 @@ class DoclingParser:
             )
             raise SessionError(504, "DOCLING_TIMEOUT", "Docling任务等待超时，可显式重试以继续查询原任务")
         finally:
-            if owns_client:
-                client.close()
+            if runner is not None:
+                try:
+                    if owns_async_client and isinstance(client, httpx.AsyncClient):
+                        runner.run(client.aclose())
+                finally:
+                    runner.close()
 
 
 def parse_knowledge_document(
@@ -854,7 +1183,7 @@ def parse_knowledge_document(
     progress: Callable[[dict[str, Any]], None] = lambda _state: None,
     settings: DoclingSettings | None = None,
     character_limit: int = DEFAULT_CHARACTER_LIMIT,
-    http_client: httpx.Client | None = None,
+    http_client: httpx.Client | httpx.AsyncClient | None = None,
     timings_out: dict[str, Any] | None = None,
 ) -> list[Segment]:
     """便捷入口：供 knowledge_worker 解析纯文本或 Docling 复杂文档。"""
